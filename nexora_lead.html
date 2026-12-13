@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexora Leads — Nexora Suite B2B WhatsApp Lead Engine</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root {
+      --nexora-primary: #4E004B;
+      --nexora-plum: #6B0068;
+      --nexora-surface: #FAF7FB;
+      --nexora-text: #1F1220;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--nexora-surface);
+      color: var(--nexora-text);
+    }
+
+    .nexora-hero {
+      background: linear-gradient(135deg, #260024 0%, #4E004B 52%, #6B0068 100%);
+    }
+
+    .nexora-btn {
+      background: linear-gradient(135deg, #4E004B 0%, #6B0068 100%);
+    }
+
+    .nexora-btn:hover {
+      background: linear-gradient(135deg, #380036 0%, #530050 100%);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #F5EEF8;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #C49AC8;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#4E004B] selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm"></div>
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="nexora-hero text-white shadow-xl border-b border-fuchsia-300/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <!-- Brand Identity -->
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-white/15 border border-fuchsia-200/30 flex items-center justify-center text-fuchsia-100 text-xl shadow-inner">
+              <i class="fa-brands fa-whatsapp"></i>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Nexora Leads</h1>
+                <span class="text-[11px] font-bold uppercase tracking-wider bg-fuchsia-400/20 text-fuchsia-100 border border-fuchsia-200/35 px-2.5 py-0.5 rounded-full">
+                  Nexora Suite — Sindh B2B Outreach
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-fuchsia-100/90 mt-0.5">
+                20 Sindh Cities • Google Maps (Serper API) + Gemini AI Roman Urdu &amp; English Outreach
+              </p>
+            </div>
+            <span id="mode-status-badge" class="text-[11px] font-bold bg-amber-300/20 text-amber-100 border border-amber-200/35 px-3 py-1 rounded-full inline-flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+              Demo / Sample Mode
+            </span>
+          </div>
+        </div>
+
+        <!-- Header Action Buttons & Safe WhatsApp Outreach Counter -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" onclick="openApiModal()" class="bg-white/15 hover:bg-white/25 border border-fuchsia-200/35 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl transition inline-flex items-center gap-2">
+            <i class="fa-solid fa-key text-amber-200"></i>
+            API &amp; Live Mode
+          </button>
+
+          <button type="button" onclick="openStreamlitModal()" class="bg-[#260024]/85 hover:bg-[#260024] border border-fuchsia-200/40 text-fuchsia-100 font-bold text-xs px-3.5 py-2.5 rounded-xl transition inline-flex items-center gap-2">
+            <i class="fa-brands fa-python text-fuchsia-200 text-sm"></i>
+            Python / Streamlit Code
+          </button>
+
+          <!-- Daily WhatsApp Outreach Counter (with +1 and Reset) -->
+          <div id="wa-counter-box" class="bg-[#220021]/80 backdrop-blur-md border border-fuchsia-200/30 rounded-2xl px-3.5 py-2 min-w-[245px]">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-fuchsia-100 flex items-center gap-1.5">
+                <i class="fa-solid fa-shield-halved text-fuchsia-200"></i>
+                WhatsApp: <span id="wa-counter-label" class="text-white font-extrabold">14/25 today</span>
+              </span>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="incrementWaCounter(1)" title="Log +1 sent message" class="bg-white/15 hover:bg-white/25 text-white font-extrabold text-[11px] px-2 py-0.5 rounded-lg transition">
+                  +1
+                </button>
+                <button type="button" onclick="resetWaCounter()" title="Reset daily WhatsApp counter" class="bg-white/10 hover:bg-white/20 text-fuchsia-100 font-semibold text-[11px] px-2 py-0.5 rounded-lg transition">
+                  Reset
+                </button>
+              </div>
+            </div>
+            <div class="w-full bg-black/40 rounded-full h-1.5 mt-1.5 overflow-hidden">
+              <div id="wa-progress-bar" class="bg-gradient-to-r from-fuchsia-300 to-purple-200 h-1.5 rounded-full transition-all duration-300" style="width: 56%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 5 KPI FUNNEL CARDS ==================== -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-5">
+        <!-- 1. Total Leads -->
+        <div class="bg-white/12 backdrop-blur-md border border-fuchsia-200/25 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between text-[11px] font-bold text-fuchsia-100">
+            <span>Total Leads</span>
+            <i class="fa-solid fa-database text-fuchsia-200"></i>
+          </div>
+          <div id="kpi-total" class="text-2xl font-extrabold text-white mt-1">0</div>
+          <div class="text-[11px] text-fuchsia-100/80 mt-0.5">Across 20 Sindh cities</div>
+        </div>
+
+        <!-- 2. Hot Leads (No Website / No Foodpanda) -->
+        <div class="bg-white/12 backdrop-blur-md border border-fuchsia-200/25 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between text-[11px] font-bold text-amber-200">
+            <span>Hot Leads</span>
+            <i class="fa-solid fa-fire text-amber-300"></i>
+          </div>
+          <div id="kpi-hot" class="text-2xl font-extrabold text-amber-200 mt-1">0</div>
+          <div class="text-[11px] text-amber-100/85 mt-0.5">No Website / No Foodpanda</div>
+        </div>
+
+        <!-- 3. WhatsApp Sent Today -->
+        <div class="bg-white/12 backdrop-blur-md border border-fuchsia-200/25 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between text-[11px] font-bold text-fuchsia-100">
+            <span>WhatsApp Sent Today</span>
+            <i class="fa-brands fa-whatsapp text-fuchsia-200"></i>
+          </div>
+          <div id="kpi-sent-today" class="text-2xl font-extrabold text-white mt-1">0</div>
+          <div class="text-[11px] text-fuchsia-100/80 mt-0.5">Safe cap: 25/day</div>
+        </div>
+
+        <!-- 4. Demos Booked -->
+        <div class="bg-white/12 backdrop-blur-md border border-fuchsia-200/25 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between text-[11px] font-bold text-fuchsia-100">
+            <span>Demos Booked</span>
+            <i class="fa-solid fa-calendar-check text-fuchsia-200"></i>
+          </div>
+          <div id="kpi-demos" class="text-2xl font-extrabold text-fuchsia-100 mt-1">0</div>
+          <div class="text-[11px] text-fuchsia-100/80 mt-0.5">Live walkthroughs set</div>
+        </div>
+
+        <!-- 5. Closed / Won -->
+        <div class="bg-white/12 backdrop-blur-md border border-fuchsia-200/25 rounded-2xl p-3.5 col-span-2 sm:col-span-1">
+          <div class="flex items-center justify-between text-[11px] font-bold text-emerald-200">
+            <span>Closed / Won</span>
+            <i class="fa-solid fa-trophy text-emerald-300"></i>
+          </div>
+          <div id="kpi-won" class="text-2xl font-extrabold text-emerald-200 mt-1">0</div>
+          <div class="text-[11px] text-emerald-100/85 mt-0.5">Converted B2B clients</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full space-y-5">
+
+    <!-- Search, Filter, Offer Preset & Scraper Bar -->
+    <section class="bg-white rounded-2xl border border-[#4E004B]/15 p-4 sm:p-5 shadow-xs space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+        <!-- Offer Preset Selector (3 cols) -->
+        <div class="lg:col-span-3">
+          <label for="offer-preset" class="block text-[11px] font-bold text-[#4E004B] mb-1">
+            Nexora Offer Preset
+          </label>
+          <select id="offer-preset" onchange="onOfferPresetChange()" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3 py-2 text-xs font-bold text-[#1F1220] outline-none focus:ring-2 focus:ring-[#4E004B]">
+            <option value="Restaurant Ordering App">Restaurant Ordering App</option>
+            <option value="Nexora Clinic System">Nexora Clinic System</option>
+            <option value="SmartStock Inventory & POS">SmartStock Inventory &amp; POS</option>
+          </select>
+        </div>
+
+        <!-- City Filter: All 20 Sindh Cities (3 cols) -->
+        <div class="lg:col-span-3">
+          <label for="filter-city" class="block text-[11px] font-bold text-[#4E004B] mb-1">
+            Sindh City (20 Cities)
+          </label>
+          <select id="filter-city" onchange="renderLeadsTable()" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3 py-2 text-xs font-semibold text-[#1F1220] outline-none focus:ring-2 focus:ring-[#4E004B]">
+            <option value="All">All 20 Cities</option>
+          </select>
+        </div>
+
+        <!-- Hot-Lead Filter (3 cols) -->
+        <div class="lg:col-span-3">
+          <label for="filter-hot" class="block text-[11px] font-bold text-[#4E004B] mb-1">
+            Lead Priority &amp; Online Gap
+          </label>
+          <select id="filter-hot" onchange="renderLeadsTable()" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3 py-2 text-xs font-semibold text-[#1F1220] outline-none focus:ring-2 focus:ring-[#4E004B]">
+            <option value="All">All Leads</option>
+            <option value="Hot Only">🔥 Hot Leads (No Website / No Foodpanda)</option>
+            <option value="Follow-Up Due">⏰ Follow-Up Due</option>
+          </select>
+        </div>
+
+        <!-- Status Filter (3 cols) -->
+        <div class="lg:col-span-3">
+          <label for="filter-status" class="block text-[11px] font-bold text-[#4E004B] mb-1">
+            Outreach Status
+          </label>
+          <select id="filter-status" onchange="renderLeadsTable()" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3 py-2 text-xs font-semibold text-[#1F1220] outline-none focus:ring-2 focus:ring-[#4E004B]">
+            <option value="All">All</option>
+            <option value="New">New</option>
+            <option value="Message Sent">Message Sent</option>
+            <option value="Called">Called</option>
+            <option value="Demo Booked">Demo Booked</option>
+            <option value="Closed / Won">Closed / Won</option>
+            <option value="Not Interested">Not Interested</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Second Row: Search Box + Action Buttons -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end pt-1">
+        <div class="lg:col-span-5">
+          <label for="search-input" class="block text-[11px] font-bold text-[#4E004B] mb-1">
+            Search Business, City, Category, Phone or Note
+          </label>
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-[#6B0068]/60 text-xs"></i>
+            <input id="search-input" type="text" oninput="renderLeadsTable()" placeholder="Search Nawabshah, Hyderabad, clinic, 923..." class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white text-[#1F1220] outline-none focus:ring-2 focus:ring-[#4E004B]" />
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-wrap items-center justify-start lg:justify-end gap-2">
+          <button id="btn-scraper" type="button" onclick="runScraperOrAddSindhLeads()" class="nexora-btn text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-xs transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-radar"></i>
+            Run Scraper / Add Sindh Leads
+          </button>
+
+          <button type="button" onclick="openAddLeadModal()" class="bg-[#260024] hover:bg-[#3B0039] text-white font-bold text-xs px-3.5 py-2.5 rounded-xl transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-user-plus text-fuchsia-200"></i>
+            Add Manual Lead
+          </button>
+
+          <button type="button" onclick="exportLeadsCSV()" class="bg-[#F5EEF8] hover:bg-[#EBDDF2] text-[#4E004B] border border-[#4E004B]/25 font-bold text-xs px-3.5 py-2.5 rounded-xl transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-file-csv"></i>
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Offer Context Strip -->
+      <div class="pt-3 border-t border-[#4E004B]/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 text-[#1F1220]/80">
+          <span class="font-bold text-[#4E004B]">
+            <i class="fa-solid fa-sparkles mr-1"></i>Active Offer:
+          </span>
+          <span id="active-offer-summary" class="font-medium"></span>
+        </div>
+        <span id="visible-leads-count" class="text-[11px] font-bold text-[#6B0068] bg-[#FAF7FB] border border-[#4E004B]/15 px-2.5 py-1 rounded-full">
+          Showing 0 leads
+        </span>
+      </div>
+    </section>
+
+    <!-- ==================== LEADS PIPELINE TABLE ==================== -->
+    <section class="bg-white rounded-2xl border border-[#4E004B]/15 shadow-xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-[#260024] text-fuchsia-100 text-[11px] font-bold uppercase tracking-wider">
+              <th class="py-3.5 px-4">Business Name &amp; City</th>
+              <th class="py-3.5 px-4">Category</th>
+              <th class="py-3.5 px-4">Clean Phone (923...)</th>
+              <th class="py-3.5 px-4">Online Gap</th>
+              <th class="py-3.5 px-4">Status &amp; Follow-Up</th>
+              <th class="py-3.5 px-4">Call / Follow-Up Note</th>
+              <th class="py-3.5 px-4 text-right">Outreach Actions</th>
+            </tr>
+          </thead>
+          <tbody id="leads-table-body" class="divide-y divide-[#4E004B]/10 text-xs sm:text-sm">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== BRANDED FOOTER ==================== -->
+  <footer class="bg-white border-t border-[#4E004B]/15 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="w-6 h-6 rounded-lg nexora-btn text-white text-xs flex items-center justify-center font-bold">
+            <i class="fa-solid fa-layer-group"></i>
+          </span>
+          <span class="text-sm font-extrabold text-[#4E004B]">Nexora Leads</span>
+          <span class="text-xs font-semibold text-[#6B0068]">• Part of Nexora Suite</span>
+        </div>
+        <p class="text-xs text-[#1F1220]/75">
+          Sindh 20 Cities B2B Growth Engine • Safe Daily WhatsApp Limit: <strong>25 messages/day</strong> to protect number health.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button" onclick="openStreamlitModal()" class="bg-[#FAF7FB] hover:bg-[#F3E8F7] text-[#4E004B] border border-[#4E004B]/25 font-bold text-xs px-3.5 py-2 rounded-xl transition inline-flex items-center gap-1.5">
+          <i class="fa-brands fa-python"></i>
+          Python / Streamlit Code
+        </button>
+
+        <button type="button" onclick="resetSampleData()" class="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold text-xs px-3.5 py-2 rounded-xl transition inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate-left"></i>
+          Reset Sample Data
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL 1: AI WHATSAPP PITCH COMPOSER ==================== -->
+  <div id="pitch-modal" class="fixed inset-0 bg-[#1B001A]/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-[#4E004B]/20 overflow-hidden">
+      <div class="nexora-hero px-6 py-4 text-white flex items-center justify-between">
+        <div>
+          <span id="pitch-engine-tag" class="text-[11px] uppercase tracking-wider font-bold text-fuchsia-200 flex items-center gap-1.5">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Nexora Roman Urdu + English AI Pitch
+          </span>
+          <h3 id="pitch-modal-title" class="text-lg font-extrabold mt-0.5">Lead Name</h3>
+        </div>
+        <button type="button" onclick="closePitchModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4">
+        <div id="pitch-modal-badges" class="flex flex-wrap items-center gap-2 text-xs"></div>
+
+        <!-- Switch between Initial Outreach and 2-Day Follow-Up -->
+        <div class="bg-[#FAF7FB] border border-[#4E004B]/15 p-1 rounded-xl grid grid-cols-2 gap-1">
+          <button id="btn-tab-initial" type="button" onclick="switchPitchStage('initial')" class="py-2 px-3 rounded-lg text-xs font-extrabold bg-[#4E004B] text-white transition">
+            Initial Outreach
+          </button>
+          <button id="btn-tab-followup" type="button" onclick="switchPitchStage('followup')" class="py-2 px-3 rounded-lg text-xs font-bold text-[#4E004B] hover:bg-white transition">
+            2-Day Follow-Up
+          </button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="pitch-message-box" class="text-xs font-bold text-[#1F1220]">
+              Editable WhatsApp Message <span id="pitch-char-counter" class="text-[#6B0068] font-normal ml-1">(0 chars)</span>
+            </label>
+            <button id="btn-ai-refresh" type="button" onclick="generatePitchForCurrentLead()" class="text-xs font-bold text-[#4E004B] hover:text-[#6B0068] bg-[#FAF7FB] hover:bg-[#F3E8F7] border border-[#4E004B]/20 px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition">
+              <i class="fa-solid fa-sparkles"></i>
+              Regenerate Pitch
+            </button>
+          </div>
+          <textarea id="pitch-message-box" rows="6" oninput="syncWhatsAppLaunchHref()" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white p-3.5 text-xs sm:text-sm text-[#1F1220] leading-relaxed outline-none focus:ring-2 focus:ring-[#4E004B]"></textarea>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
+          <button type="button" onclick="exportLeadsCSV()" class="px-3.5 py-2.5 rounded-xl bg-[#FAF7FB] hover:bg-[#F3E8F7] text-[#4E004B] border border-[#4E004B]/20 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-file-csv"></i>
+            Export CSV
+          </button>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <button type="button" onclick="copyPitchMessage()" class="px-4 py-2.5 rounded-xl border border-[#4E004B]/25 hover:bg-[#FAF7FB] text-[#1F1220] font-bold text-xs inline-flex items-center justify-center gap-1.5 transition">
+              <i class="fa-regular fa-copy text-[#4E004B]"></i>
+              Copy Message
+            </button>
+
+            <a id="pitch-wa-link" href="#" target="_blank" rel="noopener noreferrer" onclick="onModalWhatsAppClick()" class="px-5 py-2.5 rounded-xl nexora-btn text-white font-bold text-xs sm:text-sm shadow-md inline-flex items-center justify-center gap-2 transition">
+              <i class="fa-brands fa-whatsapp text-base"></i>
+              Open WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: API & LIVE MODE ==================== -->
+  <div id="api-modal" class="fixed inset-0 bg-[#1B001A]/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-[#4E004B]/20 overflow-hidden">
+      <div class="nexora-hero px-6 py-4 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider font-bold text-fuchsia-200">Nexora Suite Integrations</span>
+          <h3 class="text-lg font-extrabold">API &amp; Live Mode Configuration</h3>
+        </div>
+        <button type="button" onclick="closeApiModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveApiConfig(event)" class="p-5 sm:p-6 space-y-4 text-xs">
+        <div class="flex items-center justify-between bg-[#FAF7FB] border border-[#4E004B]/20 rounded-xl p-3.5">
+          <div>
+            <div class="font-bold text-[#4E004B] text-sm">Enable Live API Mode</div>
+            <div class="text-[11px] text-[#1F1220]/75 mt-0.5">Use Serper.dev (Google Maps) &amp; Gemini AI when keys are provided; otherwise use Sample Mode.</div>
+          </div>
+          <label class="inline-flex items-center cursor-pointer">
+            <input id="api-live-toggle" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-purple-200 peer-focus:ring-2 peer-focus:ring-[#4E004B] rounded-full peer peer-checked:bg-[#4E004B] relative after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+
+        <div>
+          <label for="serper-api-key" class="block font-bold text-[#1F1220] mb-1">
+            Serper.dev API Key <span class="text-[#6B0068] font-normal">(Google Maps Places)</span>
+          </label>
+          <input id="serper-api-key" type="password" placeholder="Enter Serper.dev API key..." class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3.5 py-2.5 font-mono text-xs outline-none focus:ring-2 focus:ring-[#4E004B]" />
+        </div>
+
+        <div>
+          <label for="gemini-api-key" class="block font-bold text-[#1F1220] mb-1">
+            Gemini API Key <span class="text-[#6B0068] font-normal">(Roman Urdu + English Pitches)</span>
+          </label>
+          <input id="gemini-api-key" type="password" placeholder="AIzaSy..." class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3.5 py-2.5 font-mono text-xs outline-none focus:ring-2 focus:ring-[#4E004B]" />
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2 border-t border-[#4E004B]/10">
+          <button type="button" onclick="closeApiModal()" class="px-4 py-2 rounded-xl border border-[#4E004B]/25 text-[#1F1220] font-bold hover:bg-[#FAF7FB]">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl nexora-btn text-white font-bold shadow-xs">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: PYTHON / STREAMLIT CODE ==================== -->
+  <div id="streamlit-modal" class="fixed inset-0 bg-[#1B001A]/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] shadow-2xl border border-[#4E004B]/20 flex flex-col overflow-hidden">
+      <div class="nexora-hero px-6 py-4 text-white flex items-center justify-between shrink-0">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider font-bold text-fuchsia-200">Nexora Leads (#4E004B) • Streamlit Cloud Ready</span>
+          <h3 class="text-lg font-extrabold">Python / Streamlit Deployment Files</h3>
+        </div>
+        <button type="button" onclick="closeStreamlitModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-5 text-xs">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-extrabold text-[#1F1220] text-sm">
+              <code class="bg-[#FAF7FB] border border-[#4E004B]/20 px-2 py-0.5 rounded text-[#4E004B]">requirements.txt</code>
+            </span>
+            <button type="button" onclick="copyElementText('streamlit-req-code', 'requirements.txt')" class="bg-[#260024] hover:bg-[#3B0039] text-white font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition">
+              <i class="fa-regular fa-copy"></i>
+              Copy requirements.txt
+            </button>
+          </div>
+          <pre id="streamlit-req-code" class="bg-[#1B001A] text-fuchsia-200 p-3.5 rounded-xl font-mono text-xs overflow-x-auto">streamlit
+pandas
+requests
+google-genai</pre>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-extrabold text-[#1F1220] text-sm">
+              <code class="bg-[#FAF7FB] border border-[#4E004B]/20 px-2 py-0.5 rounded text-[#4E004B]">app.py</code>
+            </span>
+            <button type="button" onclick="copyElementText('streamlit-app-code', 'app.py')" class="nexora-btn text-white font-bold text-xs px-3.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition">
+              <i class="fa-regular fa-copy"></i>
+              Copy app.py
+            </button>
+          </div>
+          <pre id="streamlit-app-code" class="bg-[#1B001A] text-purple-50 p-4 rounded-xl font-mono text-[11px] leading-relaxed overflow-x-auto max-h-80"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: ADD MANUAL LEAD ==================== -->
+  <div id="add-lead-modal" class="fixed inset-0 bg-[#1B001A]/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-[#4E004B]/20 overflow-hidden">
+      <div class="nexora-hero px-6 py-4 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider font-bold text-fuchsia-200">Nexora Leads • Duplicate Protected</span>
+          <h3 class="text-lg font-extrabold">Add Manual Sindh Lead</h3>
+        </div>
+        <button type="button" onclick="closeAddLeadModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAddManualLead(event)" class="p-5 sm:p-6 space-y-3.5 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="manual-name" class="block font-bold text-[#1F1220] mb-1">Business Name *</label>
+            <input id="manual-name" type="text" required placeholder="e.g. Nawabshah Family Grill" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3 py-2 outline-none focus:ring-2 focus:ring-[#4E004B]" />
+          </div>
+          <div>
+            <label for="manual-category" class="block font-bold text-[#1F1220] mb-1">Category *</label>
+            <select id="manual-category" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3 py-2 font-semibold outline-none focus:ring-2 focus:ring-[#4E004B]">
+              <option value="Restaurant">Restaurant</option>
+              <option value="Clinic">Clinic</option>
+              <option value="Pharmacy">Pharmacy</option>
+              <option value="Grocery & Mart">Grocery &amp; Mart</option>
+              <option value="Bakery & Sweets">Bakery &amp; Sweets</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="manual-city" class="block font-bold text-[#1F1220] mb-1">Sindh City *</label>
+            <select id="manual-city" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3 py-2 font-semibold outline-none focus:ring-2 focus:ring-[#4E004B]"></select>
+          </div>
+          <div>
+            <label for="manual-phone" class="block font-bold text-[#1F1220] mb-1">Phone Number *</label>
+            <input id="manual-phone" type="text" required placeholder="03001234567 or 923001234567" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3 py-2 font-mono outline-none focus:ring-2 focus:ring-[#4E004B]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="manual-gap" class="block font-bold text-[#1F1220] mb-1">Online Gap</label>
+            <select id="manual-gap" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3 py-2 font-semibold outline-none focus:ring-2 focus:ring-[#4E004B]">
+              <option value="No Website">No Website</option>
+              <option value="No Foodpanda">No Foodpanda</option>
+              <option value="No Website & No Foodpanda">No Website &amp; No Foodpanda</option>
+              <option value="Has Website">Has Website</option>
+            </select>
+          </div>
+          <div>
+            <label for="manual-followup-due" class="block font-bold text-[#1F1220] mb-1">Follow-Up Due?</label>
+            <select id="manual-followup-due" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3 py-2 font-semibold outline-none focus:ring-2 focus:ring-[#4E004B]">
+              <option value="false">Normal</option>
+              <option value="true">Follow-Up Due Today</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="manual-note" class="block font-bold text-[#1F1220] mb-1">Call / Follow-Up Note</label>
+          <input id="manual-note" type="text" placeholder="e.g. Owner asked for demo link on WhatsApp" class="w-full rounded-xl border border-[#4E004B]/25 bg-[#FAF7FB] focus:bg-white px-3 py-2 outline-none focus:ring-2 focus:ring-[#4E004B]" />
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeAddLeadModal()" class="px-4 py-2 rounded-xl border border-[#4E004B]/25 text-[#1F1220] font-bold hover:bg-[#FAF7FB]">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl nexora-btn text-white font-bold shadow-xs">Save Lead</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // All 20 Sindh Cities
+    const SINDH_CITIES = [
+      "Nawabshah", "Hyderabad", "Karachi", "Sukkur", "Larkana",
+      "Mirpurkhas", "Khairpur", "Jacobabad", "Shikarpur", "Dadu",
+      "Tando Adam", "Tando Allahyar", "Sanghar", "Badin", "Thatta",
+      "Umerkot", "Ghotki", "Kandhkot", "Jamshoro", "Moro"
+    ];
+
+    const OFFER_DETAILS = {
+      "Restaurant Ordering App": {
+        summary: "Zero-commission direct WhatsApp & web ordering app for Sindh restaurants & cafes.",
+        hotGaps: ["No Website", "No Foodpanda", "No Website & No Foodpanda"]
+      },
+      "Nexora Clinic System": {
+        summary: "OPD token queue, patient WhatsApp reminders & digital prescription system for clinics.",
+        hotGaps: ["No Website", "No Website & No Foodpanda"]
+      },
+      "SmartStock Inventory & POS": {
+        summary: "Fast billing, stock & expiry alerts, and daily profit tracking for shops, marts & pharmacies.",
+        hotGaps: ["No Website", "No Foodpanda", "No Website & No Foodpanda"]
+      }
+    };
+
+    const STORAGE_KEY = "nexora_leads_sindh_state_v1";
+    const SAFE_DAILY_LIMIT = 25;
+
+    const INITIAL_LEADS = [
+      { id: 1, name: "Sakrand Road Karahi & BBQ", city: "Nawabshah", category: "Restaurant", phone: "923003148821", gap: "No Website & No Foodpanda", status: "Demo Booked", followUpDue: false, note: "Owner wants direct WhatsApp menu demo at 6 PM" },
+      { id: 2, name: "Latifabad Biryani & Grill", city: "Hyderabad", category: "Restaurant", phone: "923213084419", gap: "No Website", status: "Message Sent", followUpDue: true, note: "Sent initial pitch 2 days ago — follow up today" },
+      { id: 3, name: "Clifton Care PolyClinic", city: "Karachi", category: "Clinic", phone: "923008251904", gap: "No Website", status: "Closed / Won", followUpDue: false, note: "Onboarded on Nexora Clinic System monthly plan" },
+      { id: 4, name: "Barrage View Tikka House", city: "Sukkur", category: "Restaurant", phone: "923017192830", gap: "No Foodpanda", status: "Called", followUpDue: true, note: "Spoke to manager; send 2-day follow-up on WhatsApp" },
+      { id: 5, name: "Larkana Heart & OPD Clinic", city: "Larkana", category: "Clinic", phone: "923337512098", gap: "No Website", status: "Demo Booked", followUpDue: false, note: "Token system walkthrough scheduled tomorrow" },
+      { id: 6, name: "Sindhri Sweets & Bakers", city: "Mirpurkhas", category: "Bakery & Sweets", phone: "923045581203", gap: "No Website & No Foodpanda", status: "New", followUpDue: false, note: "High festival order volume; pitch ordering + POS" },
+      { id: 7, name: "Khairpur Al-Shifa Pharmacy", city: "Khairpur", category: "Pharmacy", phone: "923124419082", gap: "No Website", status: "Message Sent", followUpDue: true, note: "Follow up on batch expiry & stock alerts" },
+      { id: 8, name: "Jamshoro Campus Cafe", city: "Jamshoro", category: "Restaurant", phone: "923113049912", gap: "No Foodpanda", status: "New", followUpDue: false, note: "Fast student takeaway orders; zero commission pitch" },
+      { id: 9, name: "Moro Highway Mart & Store", city: "Moro", category: "Grocery & Mart", phone: "923074481920", gap: "No Website", status: "Called", followUpDue: false, note: "Interested in SmartStock barcode billing" },
+      { id: 10, name: "Tando Adam Royal Sajji", city: "Tando Adam", category: "Restaurant", phone: "923158890411", gap: "No Website & No Foodpanda", status: "New", followUpDue: false, note: "Prime dinner crowd on Hyderabad Road" },
+      { id: 11, name: "Dadu City Care Clinic", city: "Dadu", category: "Clinic", phone: "923009318874", gap: "No Website", status: "Closed / Won", followUpDue: false, note: "Setup completed; clinic staff trained" },
+      { id: 12, name: "Sanghar Super Cash & Carry", city: "Sanghar", category: "Grocery & Mart", phone: "923062249105", gap: "Has Website", status: "Not Interested", followUpDue: false, note: "Already running custom ERP software" }
+    ];
+
+    let state = {
+      leads: [],
+      waSentToday: 14,
+      offerPreset: "Restaurant Ordering App",
+      liveMode: false,
+      serperKey: "",
+      geminiKey: ""
+    };
+
+    let activePitchLeadId = null;
+    let activePitchStage = "initial";
+
+    // Normalize Pakistani mobile numbers to 923XXXXXXXXX
+    function normalizePhone(raw) {
+      let digits = String(raw || "").replace(/\D/g, "");
+      if (digits.startsWith("0092")) digits = digits.slice(2);
+      if (digits.startsWith("03") && digits.length === 11) {
+        digits = "92" + digits.slice(1);
+      } else if (digits.startsWith("3") && digits.length === 10) {
+        digits = "92" + digits;
+      }
+      return digits || "923000000000";
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            leads: Array.isArray(parsed.leads) && parsed.leads.length ? parsed.leads : structuredClone(INITIAL_LEADS)
+          };
+        } else {
+          state.leads = structuredClone(INITIAL_LEADS);
+          saveState();
+        }
+      } catch (err) {
+        state.leads = structuredClone(INITIAL_LEADS);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function populateCitySelects() {
+      const filterCity = document.getElementById("filter-city");
+      const manualCity = document.getElementById("manual-city");
+
+      filterCity.innerHTML = `<option value="All">All 20 Cities</option>` +
+        SINDH_CITIES.map(c => `<option value="${c}">${c}</option>`).join("");
+
+      manualCity.innerHTML = SINDH_CITIES.map(c => `<option value="${c}">${c}</option>`).join("");
+    }
+
+    function isHotLead(lead) {
+      const preset = OFFER_DETAILS[state.offerPreset] || OFFER_DETAILS["Restaurant Ordering App"];
+      return preset.hotGaps.includes(lead.gap) || lead.gap.toLowerCase().includes("no website") || lead.gap.toLowerCase().includes("no foodpanda");
+    }
+
+    function onOfferPresetChange() {
+      state.offerPreset = document.getElementById("offer-preset").value;
+      saveState();
+      updateOfferBanner();
+      updateKPIs();
+      renderLeadsTable();
+      showToast(`Offer preset switched to "${state.offerPreset}".`, "info");
+    }
+
+    function updateOfferBanner() {
+      const details = OFFER_DETAILS[state.offerPreset] || OFFER_DETAILS["Restaurant Ordering App"];
+      document.getElementById("offer-preset").value = state.offerPreset;
+      document.getElementById("active-offer-summary").textContent = `${state.offerPreset} — ${details.summary}`;
+    }
+
+    function updateModeBadge() {
+      const badge = document.getElementById("mode-status-badge");
+      const activeLive = Boolean(state.liveMode && (state.serperKey || state.geminiKey));
+      if (activeLive) {
+        badge.className = "text-[11px] font-bold bg-emerald-300/20 text-emerald-100 border border-emerald-200/40 px-3 py-1 rounded-full inline-flex items-center gap-1.5";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>Live API Mode`;
+      } else {
+        badge.className = "text-[11px] font-bold bg-amber-300/20 text-amber-100 border border-amber-200/35 px-3 py-1 rounded-full inline-flex items-center gap-1.5";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-300"></span>Demo / Sample Mode`;
+      }
+    }
+
+    function updateKPIs() {
+      const total = state.leads.length;
+      const hot = state.leads.filter(isHotLead).length;
+      const sentToday = state.waSentToday;
+      const demos = state.leads.filter(l => l.status === "Demo Booked").length;
+      const won = state.leads.filter(l => l.status === "Closed / Won").length;
+
+      document.getElementById("kpi-total").textContent = total;
+      document.getElementById("kpi-hot").textContent = hot;
+      document.getElementById("kpi-sent-today").textContent = sentToday;
+      document.getElementById("kpi-demos").textContent = demos;
+      document.getElementById("kpi-won").textContent = won;
+
+      // Update header WhatsApp counter
+      const pct = Math.min(100, Math.round((sentToday / SAFE_DAILY_LIMIT) * 100));
+      document.getElementById("wa-counter-label").textContent = `${sentToday}/${SAFE_DAILY_LIMIT} today`;
+      const bar = document.getElementById("wa-progress-bar");
+      const box = document.getElementById("wa-counter-box");
+      bar.style.width = `${pct}%`;
+
+      if (sentToday >= SAFE_DAILY_LIMIT) {
+        bar.className = "bg-rose-300 h-1.5 rounded-full transition-all duration-300";
+        box.className = "bg-rose-950/85 backdrop-blur-md border border-rose-300/50 rounded-2xl px-3.5 py-2 min-w-[245px]";
+      } else {
+        bar.className = "bg-gradient-to-r from-fuchsia-300 to-purple-200 h-1.5 rounded-full transition-all duration-300";
+        box.className = "bg-[#220021]/80 backdrop-blur-md border border-fuchsia-200/30 rounded-2xl px-3.5 py-2 min-w-[245px]";
+      }
+    }
+
+    function incrementWaCounter(step = 1) {
+      if (state.waSentToday >= SAFE_DAILY_LIMIT) {
+        showToast(`Safe daily limit (${SAFE_DAILY_LIMIT}/day) reached. Pause cold outreach for today.`, "info");
+        return;
+      }
+      state.waSentToday = Math.min(SAFE_DAILY_LIMIT, state.waSentToday + step);
+      saveState();
+      updateKPIs();
+      showToast(`WhatsApp counter updated: ${state.waSentToday}/${SAFE_DAILY_LIMIT} today.`, "success");
+    }
+
+    function resetWaCounter() {
+      state.waSentToday = 0;
+      saveState();
+      updateKPIs();
+      showToast("Daily WhatsApp counter reset to 0/25.", "info");
+    }
+
+    function getFilteredLeads() {
+      const cityFilter = document.getElementById("filter-city").value;
+      const hotFilter = document.getElementById("filter-hot").value;
+      const statusFilter = document.getElementById("filter-status").value;
+      const query = document.getElementById("search-input").value.trim().toLowerCase();
+
+      return state.leads.filter(lead => {
+        if (cityFilter !== "All" && lead.city !== cityFilter) return false;
+        if (statusFilter !== "All" && lead.status !== statusFilter) return false;
+        if (hotFilter === "Hot Only" && !isHotLead(lead)) return false;
+        if (hotFilter === "Follow-Up Due" && !lead.followUpDue) return false;
+
+        if (query) {
+          const hay = `${lead.name} ${lead.city} ${lead.category} ${lead.phone} ${lead.gap} ${lead.status} ${lead.note}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+    }
+
+    function buildPitchText(lead, stage = "initial") {
+      const offer = state.offerPreset;
+      const gapText = lead.gap && lead.gap !== "Has Website" ? ` (${lead.gap})` : "";
+
+      if (stage === "followup") {
+        return `Assalam-o-Alaikum ${lead.name} team! 👋 Umeed hai aap khairiyat se honge.\n\nMaine 2 din pehle ${lead.city} mein aapke ${lead.category.toLowerCase()} ke liye ${offer} ke hawale se message bheja tha${gapText}.\n\nKya aaj main aapko 2-minute ka short demo link WhatsApp kar doon taake aap aasani se dekh sakein?`;
+      }
+
+      return `Assalam-o-Alaikum ${lead.name} team! 👋 Maine ${lead.city} mein aapka ${lead.category.toLowerCase()} dekha${gapText}.\n\nHum Nexora Suite ke zariye ${offer} provide karte hain jo ${lead.city} ke local businesses ko direct customers aur fast operations mein madad deta hai.\n\nKya main aapko ${lead.name} ke liye ek free demo dikha sakta hoon?`;
+    }
+
+    function renderLeadsTable() {
+      const tbody = document.getElementById("leads-table-body");
+      const filtered = getFilteredLeads();
+      document.getElementById("visible-leads-count").textContent = `Showing ${filtered.length} of ${state.leads.length} leads`;
+
+      if (!filtered.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 px-4 text-center text-xs text-[#1F1220]/65">
+              No leads match the selected filters. Try switching city/status or click "Run Scraper / Add Sindh Leads".
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const statusList = ["New", "Message Sent", "Called", "Demo Booked", "Closed / Won", "Not Interested"];
+
+      tbody.innerHTML = filtered.map(lead => {
+        const cleanPhone = normalizePhone(lead.phone);
+        const hot = isHotLead(lead);
+
+        const gapBadge = hot
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap">🔥 ${lead.gap}</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FAF7FB] text-[#4E004B] border border-[#4E004B]/20 whitespace-nowrap">${lead.gap}</span>`;
+
+        const showFollowUpBadge = lead.followUpDue && (lead.status === "Message Sent" || lead.status === "Called" || lead.followUpDue);
+        const followUpHtml = showFollowUpBadge
+          ? `<div class="mt-1">
+               <button type="button" onclick="openPitchModal(${lead.id}, 'followup')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 hover:bg-rose-200 transition">
+                 <i class="fa-solid fa-bell"></i> Follow-Up Due
+               </button>
+             </div>`
+          : "";
+
+        const statusOptions = statusList.map(st =>
+          `<option value="${st}" ${lead.status === st ? "selected" : ""}>${st}</option>`
+        ).join("");
+
+        const quickMessage = buildPitchText(lead, lead.followUpDue ? "followup" : "initial");
+        const waHref = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(quickMessage)}`;
+        const escapedNote = String(lead.note || "").replace(/"/g, "&quot;");
+
+        return `
+          <tr class="hover:bg-[#FAF7FB] transition">
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-[#1F1220]">${lead.name}</div>
+              <div class="text-xs text-[#6B0068] font-semibold mt-0.5">
+                <i class="fa-solid fa-location-dot mr-1"></i>${lead.city}, Sindh
+              </div>
+            </td>
+
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#FAF7FB] text-[#4E004B] border border-[#4E004B]/15">
+                ${lead.category}
+              </span>
+            </td>
+
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="font-mono text-xs font-bold text-[#4E004B] bg-[#FAF7FB] border border-[#4E004B]/20 px-2.5 py-1 rounded-lg">
+                ${cleanPhone}
+              </span>
+            </td>
+
+            <td class="py-3.5 px-4">
+              ${gapBadge}
+            </td>
+
+            <td class="py-3.5 px-4">
+              <select onchange="updateLeadStatus(${lead.id}, this.value)" class="rounded-xl border border-[#4E004B]/25 bg-white px-2.5 py-1.5 text-xs font-bold text-[#1F1220] outline-none focus:ring-2 focus:ring-[#4E004B] cursor-pointer">
+                ${statusOptions}
+              </select>
+              ${followUpHtml}
+            </td>
+
+            <td class="py-3.5 px-4 min-w-[200px]">
+              <input type="text" value="${escapedNote}" onchange="updateLeadNote(${lead.id}, this.value)" placeholder="Add call or follow-up note..." class="w-full rounded-xl border border-[#4E004B]/20 bg-[#FAF7FB] focus:bg-white px-2.5 py-1.5 text-xs text-[#1F1220] outline-none focus:ring-2 focus:ring-[#4E004B]" />
+            </td>
+
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <button type="button" onclick="openPitchModal(${lead.id}, ${lead.followUpDue ? "'followup'" : "'initial'"})" class="bg-[#260024] hover:bg-[#3B0039] text-white text-xs font-bold px-3 py-2 rounded-xl transition inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-wand-magic-sparkles text-fuchsia-200"></i>
+                  AI Pitch
+                </button>
+                <a href="${waHref}" target="_blank" rel="noopener noreferrer" onclick="onRowWhatsAppClick(${lead.id})" class="nexora-btn text-white text-xs font-bold px-3 py-2 rounded-xl transition inline-flex items-center gap-1.5">
+                  <i class="fa-brands fa-whatsapp text-sm"></i>
+                  WhatsApp
+                </a>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function updateLeadStatus(id, newStatus) {
+      const lead = state.leads.find(l => l.id === id);
+      if (!lead) return;
+      lead.status = newStatus;
+      if (newStatus === "Closed / Won" || newStatus === "Demo Booked" || newStatus === "Not Interested") {
+        lead.followUpDue = false;
+      } else if (newStatus === "Message Sent" || newStatus === "Called") {
+        lead.followUpDue = true;
+      }
+      saveState();
+      updateKPIs();
+      renderLeadsTable();
+      showToast(`${lead.name} marked as "${newStatus}".`, "success");
+    }
+
+    function updateLeadNote(id, newNote) {
+      const lead = state.leads.find(l => l.id === id);
+      if (!lead) return;
+      lead.note = newNote.trim();
+      saveState();
+      showToast("Note saved.", "success");
+    }
+
+    function onRowWhatsAppClick(id) {
+      const lead = state.leads.find(l => l.id === id);
+      if (lead && lead.status === "New") {
+        lead.status = "Message Sent";
+        lead.followUpDue = true;
+      }
+      if (state.waSentToday < SAFE_DAILY_LIMIT) {
+        state.waSentToday += 1;
+      }
+      saveState();
+      updateKPIs();
+      renderLeadsTable();
+    }
+
+    // Scraper / Add Sindh Leads (supports Serper.dev live API if enabled + key set, with duplicate protection)
+    async function runScraperOrAddSindhLeads() {
+      const btn = document.getElementById("btn-scraper");
+      const selectedCity = document.getElementById("filter-city").value;
+      const targetCity = selectedCity !== "All" ? selectedCity : SINDH_CITIES[(state.leads.length) % SINDH_CITIES.length];
+
+      btn.disabled = true;
+      btn.classList.add("opacity-75");
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Scraping ${targetCity}...`;
+
+      try {
+        let candidates = [];
+        const liveActive = Boolean(state.liveMode && state.serperKey && state.serperKey.trim().length > 6);
+
+        if (liveActive) {
+          const queryText = state.offerPreset === "Nexora Clinic System"
+            ? `clinics and doctors in ${targetCity}, Sindh, Pakistan`
+            : state.offerPreset === "SmartStock Inventory & POS"
+              ? `pharmacies and supermarkets in ${targetCity}, Sindh, Pakistan`
+              : `restaurants in ${targetCity}, Sindh, Pakistan`;
+
+          const res = await fetch("https://google.serper.dev/places", {
+            method: "POST",
+            headers: {
+              "X-API-KEY": state.serperKey.trim(),
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ q: queryText, gl: "pk", hl: "en" })
+          });
+
+          if (!res.ok) throw new Error(`Serper API returned ${res.status}`);
+          const data = await res.json();
+          const places = Array.isArray(data.places) ? data.places : [];
+
+          candidates = places.map((p, idx) => ({
+            id: Date.now() + idx,
+            name: p.title || `${targetCity} Business ${idx + 1}`,
+            city: targetCity,
+            category: state.offerPreset === "Nexora Clinic System" ? "Clinic" : state.offerPreset === "SmartStock Inventory & POS" ? "Pharmacy" : "Restaurant",
+            phone: normalizePhone(p.phoneNumber || `92300${Math.floor(1000000 + Math.random() * 8999999)}`),
+            gap: p.website ? "Has Website" : "No Website",
+            status: "New",
+            followUpDue: false,
+            note: p.address ? `Serper: ${p.address}` : `Scraped in ${targetCity}`
+          }));
+        } else {
+          await new Promise(r => setTimeout(r, 450));
+          const cat = state.offerPreset === "Nexora Clinic System" ? "Clinic" : state.offerPreset === "SmartStock Inventory & POS" ? "Pharmacy" : "Restaurant";
+          const titles = cat === "Clinic"
+            ? [`${targetCity} Care Clinic`, `${targetCity} Shifa Medical Center`]
+            : cat === "Pharmacy"
+              ? [`${targetCity} Medicos & Pharmacy`, `${targetCity} City Drug Store`]
+              : [`${targetCity} Spice & Grill`, `${targetCity} Al-Rehman Foods`];
+
+          candidates = titles.map((t, idx) => ({
+            id: Date.now() + idx,
+            name: t,
+            city: targetCity,
+            category: cat,
+            phone: `9230${(idx + 1)}${Math.floor(1000000 + Math.random() * 8999999)}`,
+            gap: idx === 0 ? "No Website & No Foodpanda" : "No Website",
+            status: "New",
+            followUpDue: false,
+            note: `Added for ${targetCity} outreach`
+          }));
+        }
+
+        let added = 0;
+        let skippedDupes = 0;
+
+        for (const item of candidates) {
+          const itemPhone = normalizePhone(item.phone);
+          const duplicate = state.leads.some(existing =>
+            normalizePhone(existing.phone) === itemPhone ||
+            (existing.name.trim().toLowerCase() === item.name.trim().toLowerCase() && existing.city === item.city)
+          );
+          if (duplicate) {
+            skippedDupes++;
+          } else {
+            state.leads.unshift({ ...item, phone: itemPhone });
+            added++;
+          }
+        }
+
+        saveState();
+        updateKPIs();
+        renderLeadsTable();
+        showToast(`Added ${added} new leads in ${targetCity} (${skippedDupes} duplicates skipped).`, "success");
+      } catch (err) {
+        showToast(`Scraper fallback: ${err.message}`, "info");
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("opacity-75");
+        btn.innerHTML = `<i class="fa-solid fa-radar"></i> Run Scraper / Add Sindh Leads`;
+      }
+    }
+
+    // Manual Lead Modal
+    function openAddLeadModal() {
+      const m = document.getElementById("add-lead-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeAddLeadModal() {
+      const m = document.getElementById("add-lead-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function handleAddManualLead(e) {
+      e.preventDefault();
+      const name = document.getElementById("manual-name").value.trim();
+      const category = document.getElementById("manual-category").value;
+      const city = document.getElementById("manual-city").value;
+      const phone = normalizePhone(document.getElementById("manual-phone").value.trim());
+      const gap = document.getElementById("manual-gap").value;
+      const followUpDue = document.getElementById("manual-followup-due").value === "true";
+      const note = document.getElementById("manual-note").value.trim();
+
+      const duplicate = state.leads.some(l =>
+        normalizePhone(l.phone) === phone ||
+        (l.name.toLowerCase() === name.toLowerCase() && l.city === city)
+      );
+
+      if (duplicate) {
+        showToast(`Duplicate blocked: "${name}" or phone ${phone} already exists.`, "info");
+        return;
+      }
+
+      state.leads.unshift({
+        id: Date.now(),
+        name,
+        city,
+        category,
+        phone,
+        gap,
+        status: followUpDue ? "Message Sent" : "New",
+        followUpDue,
+        note: note || "Manual Sindh lead"
+      });
+
+      saveState();
+      updateKPIs();
+      renderLeadsTable();
+      closeAddLeadModal();
+      e.target.reset();
+      showToast(`"${name}" added to Nexora Leads.`, "success");
+    }
+
+    // AI WhatsApp Pitch Modal
+    async function openPitchModal(leadId, stage = "initial") {
+      const lead = state.leads.find(l => l.id === leadId);
+      if (!lead) return;
+
+      activePitchLeadId = leadId;
+      activePitchStage = stage;
+
+      document.getElementById("pitch-modal-title").textContent = `${lead.name} • ${lead.city}`;
+      document.getElementById("pitch-modal-badges").innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-[#FAF7FB] text-[#4E004B] border border-[#4E004B]/20 font-mono font-bold">
+          +${normalizePhone(lead.phone)}
+        </span>
+        <span class="px-2.5 py-1 rounded-lg bg-fuchsia-50 text-[#6B0068] border border-fuchsia-200 font-bold">
+          ${state.offerPreset}
+        </span>
+        <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-semibold">
+          ${lead.gap}
+        </span>
+      `;
+
+      updatePitchStageButtons();
+
+      const m = document.getElementById("pitch-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+
+      await generatePitchForCurrentLead();
+    }
+
+    function closePitchModal() {
+      const m = document.getElementById("pitch-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      activePitchLeadId = null;
+    }
+
+    async function switchPitchStage(stage) {
+      activePitchStage = stage;
+      updatePitchStageButtons();
+      await generatePitchForCurrentLead();
+    }
+
+    function updatePitchStageButtons() {
+      const initBtn = document.getElementById("btn-tab-initial");
+      const fuBtn = document.getElementById("btn-tab-followup");
+      if (activePitchStage === "initial") {
+        initBtn.className = "py-2 px-3 rounded-lg text-xs font-extrabold bg-[#4E004B] text-white transition";
+        fuBtn.className = "py-2 px-3 rounded-lg text-xs font-bold text-[#4E004B] hover:bg-white transition";
+      } else {
+        fuBtn.className = "py-2 px-3 rounded-lg text-xs font-extrabold bg-[#4E004B] text-white transition";
+        initBtn.className = "py-2 px-3 rounded-lg text-xs font-bold text-[#4E004B] hover:bg-white transition";
+      }
+    }
+
+    async function generatePitchForCurrentLead() {
+      const lead = state.leads.find(l => l.id === activePitchLeadId);
+      if (!lead) return;
+
+      const box = document.getElementById("pitch-message-box");
+      const btn = document.getElementById("btn-ai-refresh");
+      const tag = document.getElementById("pitch-engine-tag");
+
+      const useGemini = Boolean(state.liveMode && state.geminiKey && state.geminiKey.trim().length > 6);
+      tag.innerHTML = useGemini
+        ? `<i class="fa-solid fa-sparkles"></i> Gemini AI Live Pitch (${activePitchStage === "followup" ? "2-Day Follow-Up" : "Initial"})`
+        : `<i class="fa-solid fa-wand-magic-sparkles"></i> Nexora Roman Urdu + English Pitch`;
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Writing...`;
+
+      try {
+        if (!useGemini) {
+          box.value = buildPitchText(lead, activePitchStage);
+        } else {
+          const prompt = `Write a short, polite WhatsApp outreach message (under 65 words) in natural Roman Urdu + English mix for a B2B business in Sindh, Pakistan.
+Stage: ${activePitchStage === "followup" ? "2-Day Follow-Up" : "Initial Cold Outreach"}
+Business Name: ${lead.name}
+City: ${lead.city}
+Category: ${lead.category}
+Online Gap: ${lead.gap}
+Offer: ${state.offerPreset}
+Start with Assalam-o-Alaikum and invite them for a quick demo. Avoid placeholders.`;
+
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiKey.trim())}`;
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          if (!resp.ok) throw new Error(`Gemini error ${resp.status}`);
+          const data = await resp.json();
+          const generated = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          box.value = generated || buildPitchText(lead, activePitchStage);
+        }
+      } catch (err) {
+        box.value = buildPitchText(lead, activePitchStage);
+        showToast(`Using local Roman Urdu pitch (${err.message}).`, "info");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-sparkles"></i> Regenerate Pitch`;
+        syncWhatsAppLaunchHref();
+      }
+    }
+
+    function syncWhatsAppLaunchHref() {
+      const lead = state.leads.find(l => l.id === activePitchLeadId);
+      const text = document.getElementById("pitch-message-box").value;
+      document.getElementById("pitch-char-counter").textContent = `(${text.length} chars)`;
+      if (lead) {
+        document.getElementById("pitch-wa-link").href = `https://wa.me/${normalizePhone(lead.phone)}?text=${encodeURIComponent(text)}`;
+      }
+    }
+
+    function copyPitchMessage() {
+      const box = document.getElementById("pitch-message-box");
+      box.select();
+      document.execCommand("copy");
+      showToast("WhatsApp pitch copied to clipboard!", "success");
+    }
+
+    function onModalWhatsAppClick() {
+      const lead = state.leads.find(l => l.id === activePitchLeadId);
+      if (lead) {
+        lead.status = "Message Sent";
+        lead.followUpDue = activePitchStage === "initial";
+      }
+      if (state.waSentToday < SAFE_DAILY_LIMIT) {
+        state.waSentToday += 1;
+      }
+      saveState();
+      updateKPIs();
+      renderLeadsTable();
+      showToast(`Status set to "Message Sent" (${state.waSentToday}/${SAFE_DAILY_LIMIT} today).`, "success");
+    }
+
+    // API & Live Mode Modal
+    function openApiModal() {
+      document.getElementById("api-live-toggle").checked = Boolean(state.liveMode);
+      document.getElementById("serper-api-key").value = state.serperKey || "";
+      document.getElementById("gemini-api-key").value = state.geminiKey || "";
+      const m = document.getElementById("api-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeApiModal() {
+      const m = document.getElementById("api-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function saveApiConfig(e) {
+      e.preventDefault();
+      state.liveMode = document.getElementById("api-live-toggle").checked;
+      state.serperKey = document.getElementById("serper-api-key").value.trim();
+      state.geminiKey = document.getElementById("gemini-api-key").value.trim();
+      saveState();
+      updateModeBadge();
+      closeApiModal();
+      showToast("Nexora API & Live Mode settings saved.", "success");
+    }
+
+    // Python / Streamlit Code Modal (#4E004B Nexora Leads)
+    const STREAMLIT_APP_SNIPPET = `import streamlit as st
+import pandas as pd
+import requests
+from urllib.parse import quote
+from google import genai
+
+st.set_page_config(page_title="Nexora Leads — Nexora Suite", page_icon="💜", layout="wide")
+
+st.markdown("""
+    <style>
+    .nexora-banner {
+        background: linear-gradient(135deg, #260024 0%, #4E004B 55%, #6B0068 100%);
+        padding: 20px 24px;
+        border-radius: 16px;
+        color: #FFFFFF;
+        margin-bottom: 18px;
+    }
+    .stButton>button {
+        background: linear-gradient(135deg, #4E004B 0%, #6B0068 100%);
+        color: #FFFFFF;
+        font-weight: 700;
+        border-radius: 10px;
+        border: none;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+SINDH_CITIES = [
+    "Nawabshah", "Hyderabad", "Karachi", "Sukkur", "Larkana",
+    "Mirpurkhas", "Khairpur", "Jacobabad", "Shikarpur", "Dadu",
+    "Tando Adam", "Tando Allahyar", "Sanghar", "Badin", "Thatta",
+    "Umerkot", "Ghotki", "Kandhkot", "Jamshoro", "Moro"
+]
+
+OFFERS = [
+    "Restaurant Ordering App",
+    "Nexora Clinic System",
+    "SmartStock Inventory & POS"
+]
+
+def clean_pk_phone(raw: str) -> str:
+    digits = "".join(c for c in str(raw or "") if c.isdigit())
+    if digits.startswith("0092"):
+        digits = digits[2:]
+    if digits.startswith("03") and len(digits) == 11:
+        digits = "92" + digits[1:]
+    elif digits.startswith("3") and len(digits) == 10:
+        digits = "92" + digits
+    return digits or "N/A"
+
+def fetch_places(serper_key: str, query_text: str) -> list:
+    resp = requests.post(
+        "https://google.serper.dev/places",
+        headers={"X-API-KEY": serper_key, "Content-Type": "application/json"},
+        json={"q": query_text, "gl": "pk", "hl": "en"},
+        timeout=20,
+    )
+    resp.raise_for_status()
+    return resp.json().get("places", [])
+
+def build_pitch(gemini_key: str, name: str, city: str, offer: str, has_site: bool) -> str:
+    gap = "No Website" if not has_site else "Has Website"
+    if not gemini_key:
+        return f"Assalam-o-Alaikum {name} team! {city} mein aapke liye {offer} ({gap}) ka free demo available hai."
+    client = genai.Client(api_key=gemini_key)
+    prompt = (
+        f"Write a short WhatsApp outreach message (under 60 words) in Roman Urdu + English "
+        f"for {name} in {city}, Sindh. Offer: {offer}. Online status: {gap}. "
+        f"Start with Assalam-o-Alaikum and ask if they want a quick demo."
+    )
+    return client.models.generate_content(model="gemini-2.5-flash", contents=prompt).text.strip()
+
+st.markdown("""
+    <div class="nexora-banner">
+        <h2>Nexora Leads • Nexora Suite (Sindh 20 Cities)</h2>
+        <p>Safe daily WhatsApp limit: 25/day • Serper.dev Google Maps + Gemini AI</p>
+    </div>
+""", unsafe_allow_html=True)
+
+with st.sidebar:
+    serper_key = st.text_input("Serper.dev API Key", type="password")
+    gemini_key = st.text_input("Gemini API Key", type="password")
+    offer = st.selectbox("Nexora Offer Preset", OFFERS)
+
+col1, col2, col3 = st.columns([2, 2, 1])
+with col1:
+    city = st.selectbox("Sindh City", SINDH_CITIES)
+with col2:
+    keyword = st.text_input("Category / Keyword", value="restaurants")
+with col3:
+    st.write("")
+    run = st.button("Scrape Leads", use_container_width=True)
+
+if run and serper_key:
+    places = fetch_places(serper_key, f"{keyword} in {city}, Sindh, Pakistan")
+    rows = []
+    for p in places:
+        phone = clean_pk_phone(p.get("phoneNumber", ""))
+        has_site = bool(p.get("website"))
+        pitch = build_pitch(gemini_key, p.get("title", "Business"), city, offer, has_site)
+        wa_url = f"https://wa.me/{phone}?text={quote(pitch)}" if phone != "N/A" else ""
+        rows.append({
+            "Business Name": p.get("title", ""),
+            "City": city,
+            "Phone (923...)": phone,
+            "Online Gap": "No Website" if not has_site else "Has Website",
+            "WhatsApp Pitch": pitch,
+            "WhatsApp Link": wa_url,
+        })
+    df = pd.DataFrame(rows)
+    st.dataframe(df, use_container_width=True)
+    st.download_button("Export CSV", df.to_csv(index=False).encode("utf-8-sig"), f"nexora_leads_{city.lower()}.csv", "text/csv")`;
+
+    function openStreamlitModal() {
+      document.getElementById("streamlit-app-code").textContent = STREAMLIT_APP_SNIPPET;
+      const m = document.getElementById("streamlit-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeStreamlitModal() {
+      const m = document.getElementById("streamlit-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function copyElementText(elementId, label) {
+      const text = document.getElementById(elementId).textContent;
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(`${label} copied!`, "success");
+    }
+
+    // Export CSV
+    function exportLeadsCSV() {
+      const rows = getFilteredLeads();
+      if (!rows.length) {
+        showToast("No leads in current filter to export.", "info");
+        return;
+      }
+
+      const headers = ["Business Name", "City", "Category", "Phone (923...)", "Online Gap", "Status", "Follow-Up Due", "Offer Preset", "Note", "Initial Pitch"];
+      const csvLines = rows.map(l => {
+        const pitch = buildPitchText(l, "initial").replace(/\n/g, " ");
+        return [
+          `"${(l.name || "").replace(/"/g, '""')}"`,
+          `"${l.city}"`,
+          `"${l.category}"`,
+          `"${normalizePhone(l.phone)}"`,
+          `"${l.gap}"`,
+          `"${l.status}"`,
+          `"${l.followUpDue ? "Yes" : "No"}"`,
+          `"${state.offerPreset}"`,
+          `"${(l.note || "").replace(/"/g, '""')}"`,
+          `"${pitch.replace(/"/g, '""')}"`
+        ].join(",");
+      });
+
+      const content = "\uFEFF" + [headers.join(","), ...csvLines].join("\n");
+      const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "nexora_leads_sindh.csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast(`Exported ${rows.length} leads to nexora_leads_sindh.csv`, "success");
+    }
+
+    // Reset Sample Data
+    function resetSampleData() {
+      state.leads = structuredClone(INITIAL_LEADS);
+      state.waSentToday = 14;
+      saveState();
+      updateKPIs();
+      renderLeadsTable();
+      showToast("Sample Sindh leads & daily counter (14/25) restored.", "success");
+    }
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const accent = type === "success" ? "border-fuchsia-300" : "border-purple-200";
+      const icon = type === "success" ? "fa-circle-check text-fuchsia-300" : "fa-circle-info text-purple-200";
+
+      el.className = `bg-[#260024] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl border-l-4 ${accent} flex items-center gap-2.5 transition-opacity duration-300`;
+      el.innerHTML = `<i class="fa-solid ${icon} text-sm"></i><span>${message}</span>`;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      populateCitySelects();
+      loadState();
+      updateOfferBanner();
+      updateModeBadge();
+      updateKPIs();
+      renderLeadsTable();
+    });
+  </script>
+</body>
+</html>
