@@ -7,62 +7,191 @@ from google import genai
 
 st.set_page_config(page_title="Nexora Leads — Nexora Suite", page_icon="💜", layout="wide")
 
+# ---------------- CUSTOM CSS (NEXORA #4E004B CRM THEME) ----------------
 st.markdown("""
-    <style>
-    .nexora-banner {
-        background: linear-gradient(135deg, #260024 0%, #4E004B 55%, #6B0068 100%);
-        padding: 22px 26px;
-        border-radius: 16px;
+<style>
+    .block-container {
+        padding-top: 1.2rem;
+        padding-bottom: 2rem;
+        max-width: 1380px;
+    }
+    .nexora-hero {
+        background: linear-gradient(135deg, #240022 0%, #4E004B 52%, #750071 100%);
+        border-radius: 20px;
+        padding: 24px 28px;
         color: #FFFFFF;
+        margin-bottom: 20px;
+        box-shadow: 0 12px 30px rgba(78, 0, 75, 0.25);
+    }
+    .hero-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 14px;
         margin-bottom: 18px;
-        box-shadow: 0 8px 24px rgba(78, 0, 75, 0.22);
     }
-    .nexora-banner h2 {
-        margin: 0 0 6px 0;
-        font-size: 1.7rem;
+    .hero-title-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
     }
-    .nexora-banner p {
-        margin: 0;
-        opacity: 0.92;
-        font-size: 0.95rem;
-    }
-    .kpi-card {
-        background: #FAF5FA;
-        border: 1px solid #E5CCE4;
-        border-left: 5px solid #4E004B;
+    .hero-icon {
+        width: 46px;
+        height: 46px;
         border-radius: 12px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+    .hero-title {
+        font-size: 1.75rem;
+        font-weight: 800;
+        margin: 0;
+        line-height: 1.15;
+    }
+    .hero-pill {
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+    .hero-sub {
+        margin: 4px 0 6px 0;
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+    .mode-badge {
+        display: inline-block;
+        background: rgba(16, 185, 129, 0.18);
+        border: 1px solid rgba(52, 211, 153, 0.5);
+        color: #A7F3D0;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+    }
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(150px, 1fr));
+        gap: 12px;
+    }
+    .kpi-glass {
+        background: rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 14px;
         padding: 14px 16px;
     }
-    .kpi-label {
-        font-size: 0.82rem;
-        color: #5A3A58;
+    .kpi-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        opacity: 0.9;
+        margin-bottom: 6px;
         font-weight: 600;
+    }
+    .kpi-num {
+        font-size: 1.7rem;
+        font-weight: 800;
+        line-height: 1.1;
         margin-bottom: 4px;
     }
-    .kpi-value {
-        font-size: 1.5rem;
-        font-weight: 800;
+    .kpi-foot {
+        font-size: 0.74rem;
+        opacity: 0.8;
+    }
+    .offer-strip {
+        background: #FAF5FA;
+        border: 1px solid #E6CCE5;
+        border-radius: 12px;
+        padding: 10px 16px;
+        margin: 8px 0 14px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 0.88rem;
+        color: #3D183B;
+    }
+    .table-head {
+        background: #3B0038;
+        color: #FFFFFF;
+        padding: 11px 14px;
+        border-radius: 12px 12px 0 0;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+    }
+    .badge-cat {
+        background: #F3E5F2;
         color: #4E004B;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-block;
+    }
+    .badge-phone {
+        background: #F5F3FF;
+        color: #4C1D95;
+        border: 1px solid #DDD6FE;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-block;
+    }
+    .badge-hot {
+        background: #FEF3C7;
+        color: #92400E;
+        border: 1px solid #FDE68A;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        display: inline-block;
+    }
+    .badge-web {
+        background: #E0F2FE;
+        color: #075985;
+        border: 1px solid #BAE6FD;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        display: inline-block;
     }
     .stButton>button {
-        background: linear-gradient(135deg, #4E004B 0%, #6B0068 100%);
+        background: linear-gradient(135deg, #4E004B 0%, #6E006A 100%);
         color: #FFFFFF;
-        font-weight: 700;
-        border-radius: 10px;
         border: none;
-        padding: 0.55rem 1rem;
+        border-radius: 10px;
+        font-weight: 700;
+    }
+    .stButton>button:hover {
+        background: linear-gradient(135deg, #6E006A 0%, #4E004B 100%);
+        color: #FFFFFF;
     }
     .nexora-footer {
-        margin-top: 28px;
-        padding: 14px 18px;
-        border-top: 1px solid #E5CCE4;
+        margin-top: 26px;
+        padding: 14px;
+        border-top: 1px solid #E6CCE5;
         text-align: center;
-        color: #5A3A58;
-        font-size: 0.86rem;
+        color: #5C3A5A;
+        font-size: 0.85rem;
     }
-    </style>
+</style>
 """, unsafe_allow_html=True)
 
+# ---------------- CONSTANTS & OFFER PRESETS ----------------
 SINDH_CITIES = [
     "Nawabshah", "Hyderabad", "Karachi", "Sukkur", "Larkana",
     "Mirpurkhas", "Khairpur", "Jacobabad", "Shikarpur", "Dadu",
@@ -70,25 +199,19 @@ SINDH_CITIES = [
     "Umerkot", "Ghotki", "Kandhkot", "Jamshoro", "Moro"
 ]
 
-OFFERS = [
-    "Restaurant Ordering App",
-    "Nexora Clinic System",
-    "SmartStock Inventory & POS"
-]
+OFFER_DETAILS = {
+    "SmartStock Inventory & POS": "Fast billing, stock & expiry alerts, and daily profit tracking for shops, marts & pharmacies.",
+    "Restaurant Ordering App": "Custom branded online ordering website + WhatsApp order alerts with zero commission fees.",
+    "Nexora Clinic System": "12-hour appointment slots, live token queue, patient reports & instant PDF prescriptions."
+}
 
-STATUS_OPTIONS = ["New", "Pitch Sent", "Replied", "Demo Booked", "Closed Won", "Not Interested"]
+STATUS_OPTIONS = ["New", "Pitch Sent", "Replied", "Demo Booked", "Closed / Won", "Not Interested"]
 DAILY_LIMIT = 25
 
-# Session state initialization
-if "leads_df" not in st.session_state:
-    st.session_state.leads_df = pd.DataFrame()
-if "wa_count_date" not in st.session_state or st.session_state.wa_count_date != str(date.today()):
-    st.session_state.wa_count_date = str(date.today())
-    st.session_state.wa_sent_today = 0
-
-def get_secret(key_name: str) -> str:
+# ---------------- HELPER FUNCTIONS ----------------
+def get_secret(name: str) -> str:
     try:
-        return str(st.secrets.get(key_name, "")).strip()
+        return str(st.secrets.get(name, "")).strip()
     except Exception:
         return ""
 
@@ -102,7 +225,36 @@ def clean_pk_phone(raw: str) -> str:
         digits = "92" + digits
     return digits if digits.startswith("923") and len(digits) == 12 else (digits or "N/A")
 
-def fetch_places(serper_key: str, query_text: str) -> tuple[list, str | None]:
+def fallback_pitch(name: str, city: str, offer: str, gap: str) -> str:
+    if "No Website" in gap:
+        return (
+            f"Assalam-o-Alaikum {name} team! {city} mein aapka business Google Maps par dekha — "
+            f"abhi aapki apni website/system live nahi hai. Humara {offer} aapke daily records aur orders ko "
+            f"fast aur error-free banata hai. Kya aap 2-minute free demo dekhna chahenge?"
+        )
+    return (
+        f"Assalam-o-Alaikum {name} team! {city} mein aapke business ke liye humara {offer} "
+        f"staff ka time bachata hai aur customer handling ko mazeed professional banata hai. "
+        f"Kya main aapko chota sa live demo link bhej doon?"
+    )
+
+def generate_ai_pitch(gemini_key: str, name: str, city: str, offer: str, gap: str) -> str:
+    key = gemini_key.strip()
+    if not key:
+        return fallback_pitch(name, city, offer, gap)
+    try:
+        client = genai.Client(api_key=key)
+        prompt = (
+            f"Write a short, polite B2B WhatsApp outreach message (under 55 words) in natural Roman Urdu + English "
+            f"for '{name}' in {city}, Sindh. Product: {offer}. Online status: {gap}. "
+            f"Start with 'Assalam-o-Alaikum', mention saving time and reducing manual errors, and ask for a quick demo."
+        )
+        res = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        return (res.text or "").strip() or fallback_pitch(name, city, offer, gap)
+    except Exception:
+        return fallback_pitch(name, city, offer, gap)
+
+def fetch_serper_places(serper_key: str, query_text: str) -> tuple[list, str | None]:
     try:
         resp = requests.post(
             "https://google.serper.dev/places",
@@ -111,174 +263,358 @@ def fetch_places(serper_key: str, query_text: str) -> tuple[list, str | None]:
             timeout=20,
         )
         if resp.status_code in (401, 403):
-            return [], "Serper.dev API key invalid ya unauthorized hai. Sidebar ya Secrets mein sahi key check karein."
+            return [], "Serper.dev API key invalid ya unauthorized hai. Sidebar mein sahi key check karein."
         resp.raise_for_status()
         return resp.json().get("places", []), None
     except requests.RequestException as exc:
-        return [], f"Serper API connection error: {exc}"
+        return [], f"Serper API error: {exc}"
 
-def fallback_pitch(name: str, city: str, offer: str, has_site: bool) -> str:
-    if not has_site:
-        return (
-            f"Assalam-o-Alaikum {name} team! {city} mein aapka business Google Maps par dekha, "
-            f"lekin abhi aapki apni website/system live nahi hai. Hum {offer} ka ready-to-use setup "
-            f"de rahe hain jisse orders aur records aasan ho jate hain. Kya aap 2-minute free demo dekhna chahenge?"
-        )
-    return (
-        f"Assalam-o-Alaikum {name} team! {city} mein aapke business ke liye humara {offer} "
-        f"daily operations aur customer handling ko mazeed fast aur error-free banata hai. "
-        f"Kya main aapko iska chota sa live demo link bhej doon?"
-    )
+def default_seed_leads() -> list[dict]:
+    return [
+        {
+            "id": 1,
+            "name": "Mohsin Medicare Center Nawabshah",
+            "city": "Nawabshah",
+            "category": "Clinic",
+            "phone": "923173611146",
+            "gap": "🔥 No Website",
+            "status": "New",
+            "note": "Serper: Mohsin Medicare",
+            "pitch": fallback_pitch("Mohsin Medicare Center", "Nawabshah", "Nexora Clinic System", "🔥 No Website"),
+        },
+        {
+            "id": 2,
+            "name": "Zaiqa Biryani & BBQ House",
+            "city": "Nawabshah",
+            "category": "Restaurant",
+            "phone": "923013815237",
+            "gap": "🔥 No Website",
+            "status": "Pitch Sent",
+            "note": "Sakrand Road branch",
+            "pitch": fallback_pitch("Zaiqa Biryani & BBQ House", "Nawabshah", "Restaurant Ordering App", "🔥 No Website"),
+        },
+        {
+            "id": 3,
+            "name": "Al-Shifa Care Pharmacy",
+            "city": "Hyderabad",
+            "category": "Pharmacy",
+            "phone": "923213045512",
+            "gap": "🔥 No Website",
+            "status": "Demo Booked",
+            "note": "Evening 6 PM call",
+            "pitch": fallback_pitch("Al-Shifa Care Pharmacy", "Hyderabad", "SmartStock Inventory & POS", "🔥 No Website"),
+        },
+    ]
 
-def build_pitch(gemini_key: str, name: str, city: str, offer: str, has_site: bool) -> tuple[str, bool]:
-    clean_key = gemini_key.strip()
-    if not clean_key:
-        return fallback_pitch(name, city, offer, has_site), False
-    gap = "No Website" if not has_site else "Has Website"
-    try:
-        client = genai.Client(api_key=clean_key)
-        prompt = (
-            f"Write a short, polite B2B WhatsApp outreach message (under 55 words) in natural Roman Urdu + English "
-            f"for '{name}' in {city}, Sindh. Product: {offer}. Online status: {gap}. "
-            f"Start with 'Assalam-o-Alaikum', highlight saving time & reducing manual mistakes, and ask for a quick demo."
-        )
-        response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-        text = (response.text or "").strip()
-        if text:
-            return text, True
-        return fallback_pitch(name, city, offer, has_site), False
-    except Exception:
-        return fallback_pitch(name, city, offer, has_site), False
+# ---------------- SESSION STATE ----------------
+if "leads" not in st.session_state:
+    st.session_state.leads = default_seed_leads()
+if "next_id" not in st.session_state:
+    st.session_state.next_id = 4
+if "wa_date" not in st.session_state or st.session_state.wa_date != str(date.today()):
+    st.session_state.wa_date = str(date.today())
+    st.session_state.wa_sent_today = 0
+if "active_pitch_id" not in st.session_state:
+    st.session_state.active_pitch_id = None
 
-# Header Banner
-st.markdown("""
-    <div class="nexora-banner">
-        <h2>💜 Nexora Leads • Nexora Suite (Sindh 20 Cities)</h2>
-        <p>Automated B2B Lead Finder & Personalized WhatsApp Outreach • Safe Daily Limit: 25/day</p>
-    </div>
-""", unsafe_allow_html=True)
-
-# Sidebar Configuration
-default_serper = get_secret("SERPER_API_KEY")
-default_gemini = get_secret("GEMINI_API_KEY")
-
+# ---------------- SIDEBAR: API & SCRAPER CONFIG ----------------
 with st.sidebar:
-    st.subheader("🔑 API & Offer Settings")
-    serper_key = st.text_input("Serper.dev API Key", value=default_serper, type="password")
-    gemini_key = st.text_input("Gemini API Key (Optional)", value=default_gemini, type="password")
-    offer = st.selectbox("Nexora Offer Preset", OFFERS)
+    st.subheader("🔑 API & Live Mode")
+    serper_key = st.text_input("Serper.dev API Key", value=get_secret("SERPER_API_KEY"), type="password")
+    gemini_key = st.text_input("Gemini API Key (Optional)", value=get_secret("GEMINI_API_KEY"), type="password")
 
     st.divider()
-    st.subheader("📲 Daily Outreach Guardrail")
-    remaining = max(0, DAILY_LIMIT - st.session_state.wa_sent_today)
-    st.progress(min(1.0, st.session_state.wa_sent_today / DAILY_LIMIT))
-    st.caption(f"Sent Today: **{st.session_state.wa_sent_today} / {DAILY_LIMIT}** • Remaining: **{remaining}**")
+    st.subheader("🎯 Scraper Target Settings")
+    scrape_city = st.selectbox("Target City to Scrape", SINDH_CITIES, index=0)
+    scrape_keyword = st.text_input("Business Category / Keyword", value="restaurants")
+    scrape_cat_label = st.text_input("Category Tag", value="Restaurant")
 
-    c_a, c_b = st.columns(2)
-    with c_a:
+    st.divider()
+    st.subheader("🛡️ Daily WhatsApp Guardrail")
+    st.progress(min(1.0, st.session_state.wa_sent_today / DAILY_LIMIT))
+    st.caption(f"WhatsApp: **{st.session_state.wa_sent_today} / {DAILY_LIMIT}** today")
+    sc1, sc2 = st.columns(2)
+    with sc1:
         if st.button("+1 Sent", use_container_width=True):
             st.session_state.wa_sent_today += 1
             st.rerun()
-    with c_b:
+    with sc2:
         if st.button("Reset", use_container_width=True):
             st.session_state.wa_sent_today = 0
             st.rerun()
 
-# Search Controls
-col1, col2, col3, col4 = st.columns([2, 2, 1.3, 1.2])
-with col1:
-    city = st.selectbox("Sindh City", SINDH_CITIES)
-with col2:
-    keyword = st.text_input("Category / Keyword", value="restaurants", placeholder="e.g. restaurants, clinics, pharmacies")
-with col3:
-    only_no_site = st.checkbox("Only No-Website Leads", value=False)
-with col4:
-    st.write("")
-    run = st.button("Scrape Leads", use_container_width=True)
+# ---------------- COMPUTE KPI METRICS ----------------
+all_leads = st.session_state.leads
+total_count = len(all_leads)
+hot_count = sum(1 for x in all_leads if "No Website" in x["gap"])
+demos_count = sum(1 for x in all_leads if x["status"] == "Demo Booked")
+won_count = sum(1 for x in all_leads if x["status"] == "Closed / Won")
+mode_text = "🟢 Live API Mode" if serper_key.strip() else "🟡 Sample CRM Mode (Add Serper Key in Sidebar)"
 
-if run:
+# ---------------- HERO BANNER + 5 KPI CARDS ----------------
+st.markdown(f"""
+<div class="nexora-hero">
+    <div class="hero-top">
+        <div>
+            <div class="hero-title-row">
+                <div class="hero-icon">💬</div>
+                <div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <h1 class="hero-title">Nexora Leads</h1>
+                        <span class="hero-pill">NEXORA SUITE — SINDH B2B OUTREACH</span>
+                    </div>
+                    <p class="hero-sub">20 Sindh Cities • Google Maps (Serper API) + Gemini AI Roman Urdu &amp; English Outreach</p>
+                </div>
+            </div>
+            <span class="mode-badge">{mode_text}</span>
+        </div>
+        <div style="text-align:right;">
+            <span class="hero-pill">🛡️ WhatsApp: {st.session_state.wa_sent_today}/{DAILY_LIMIT} today</span>
+        </div>
+    </div>
+    <div class="kpi-grid">
+        <div class="kpi-glass">
+            <div class="kpi-top"><span>Total Leads</span><span>🗄️</span></div>
+            <div class="kpi-num">{total_count}</div>
+            <div class="kpi-foot">Across 20 Sindh cities</div>
+        </div>
+        <div class="kpi-glass">
+            <div class="kpi-top"><span>Hot Leads</span><span>🔥</span></div>
+            <div class="kpi-num" style="color:#FDE68A;">{hot_count}</div>
+            <div class="kpi-foot">No Website / High Gap</div>
+        </div>
+        <div class="kpi-glass">
+            <div class="kpi-top"><span>WhatsApp Sent Today</span><span>📲</span></div>
+            <div class="kpi-num">{st.session_state.wa_sent_today}</div>
+            <div class="kpi-foot">Safe cap: 25/day</div>
+        </div>
+        <div class="kpi-glass">
+            <div class="kpi-top"><span>Demos Booked</span><span>📅</span></div>
+            <div class="kpi-num">{demos_count}</div>
+            <div class="kpi-foot">Live walkthroughs set</div>
+        </div>
+        <div class="kpi-glass">
+            <div class="kpi-top"><span>Closed / Won</span><span>🏆</span></div>
+            <div class="kpi-num">{won_count}</div>
+            <div class="kpi-foot">Converted B2B clients</div>
+        </div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+# ---------------- FILTER & ACTION CONTROLS ----------------
+f1, f2, f3, f4 = st.columns([2, 1.5, 1.5, 1.4])
+with f1:
+    selected_offer = st.selectbox("Nexora Offer Preset", list(OFFER_DETAILS.keys()))
+with f2:
+    city_filter = st.selectbox("Sindh City (20 Cities)", ["All 20 Cities"] + SINDH_CITIES)
+with f3:
+    gap_filter = st.selectbox("Lead Priority & Online Gap", ["All Leads", "🔥 No Website Only", "🌐 Has Website Only"])
+with f4:
+    status_filter = st.selectbox("Outreach Status", ["All"] + STATUS_OPTIONS)
+
+s1, a1, a2, a3 = st.columns([3.2, 1.6, 1.3, 1.1])
+with s1:
+    search_q = st.text_input(
+        "Search Business, City, Category, Phone or Note",
+        placeholder="Search Nawabshah, Hyderabad, clinic, 923..."
+    )
+with a1:
+    st.write("")
+    run_scrape = st.button("🚀 Run Scraper / Add Sindh Leads", use_container_width=True)
+with a2:
+    st.write("")
+    show_manual = st.toggle("➕ Add Manual Lead", value=False)
+with a3:
+    st.write("")
+    export_df = pd.DataFrame(all_leads)
+    st.download_button(
+        "📥 Export CSV",
+        data=export_df.to_csv(index=False).encode("utf-8-sig") if not export_df.empty else b"",
+        file_name=f"nexora_leads_{date.today()}.csv",
+        mime="text/csv",
+        use_container_width=True,
+    )
+
+# ---------------- RUN SERPER SCRAPER ----------------
+if run_scrape:
     if not serper_key.strip():
-        st.warning("Pehle left sidebar mein apni **Serper.dev API Key** daalein (ya Streamlit Secrets mein save karein).")
+        st.warning("Left sidebar mein **Serper.dev API Key** daalein phir **Run Scraper / Add Sindh Leads** click karein.")
     else:
-        with st.spinner(f"{city} mein '{keyword}' search ho raha hai..."):
-            places, err = fetch_places(serper_key, f"{keyword} in {city}, Sindh, Pakistan")
+        with st.spinner(f"{scrape_city} se '{scrape_keyword}' leads fetch ho rahi hain..."):
+            places, err = fetch_serper_places(serper_key, f"{scrape_keyword} in {scrape_city}, Sindh, Pakistan")
         if err:
             st.error(err)
         elif not places:
-            st.info("Is city aur keyword ke liye koi results nahi mile. Koi aur category try karein.")
+            st.info("Koi naye results nahi mile. Sidebar mein keyword ya city change karke try karein.")
         else:
-            rows = []
-            ai_used = False
+            existing_names = {x["name"].strip().lower() for x in st.session_state.leads}
+            added = 0
             for p in places:
+                title = (p.get("title") or "").strip()
+                if not title or title.lower() in existing_names:
+                    continue
                 phone = clean_pk_phone(p.get("phoneNumber", ""))
                 has_site = bool(p.get("website"))
-                if only_no_site and has_site:
-                    continue
-                pitch, used_gemini = build_pitch(gemini_key, p.get("title", "Business"), city, offer, has_site)
-                ai_used = ai_used or used_gemini
-                wa_url = f"https://wa.me/{phone}?text={quote(pitch)}" if phone.startswith("923") else ""
-                rows.append({
-                    "Business Name": p.get("title", ""),
-                    "City": city,
-                    "Phone": phone,
-                    "Address": p.get("address", ""),
-                    "Online Gap": "No Website" if not has_site else "Has Website",
-                    "Status": "New",
-                    "WhatsApp Link": wa_url,
-                    "WhatsApp Pitch": pitch,
-                    "Notes": "",
+                gap_label = "🌐 Has Website" if has_site else "🔥 No Website"
+                pitch = fallback_pitch(title, scrape_city, selected_offer, gap_label)
+                st.session_state.leads.insert(0, {
+                    "id": st.session_state.next_id,
+                    "name": title,
+                    "city": scrape_city,
+                    "category": scrape_cat_label.strip() or scrape_keyword.title(),
+                    "phone": phone,
+                    "gap": gap_label,
+                    "status": "New",
+                    "note": f"Serper: {title[:22]}",
+                    "pitch": pitch,
                 })
-            st.session_state.leads_df = pd.DataFrame(rows)
-            if gemini_key.strip() and not ai_used:
-                st.warning("Gemini API key par quota/error ki wajah se built-in Roman Urdu pitch template use ki gayi hai.")
+                st.session_state.next_id += 1
+                existing_names.add(title.lower())
+                added += 1
+            st.success(f"{added} nayi leads ({scrape_city}) list mein add ho gayi hain!")
+            st.rerun()
 
-# Dashboard Metrics & Editable Lead Table
-df = st.session_state.leads_df
-if not df.empty:
-    total_leads = len(df)
-    no_site_count = int((df["Online Gap"] == "No Website").sum())
-    wa_ready_count = int(df["WhatsApp Link"].astype(str).str.startswith("https://wa.me/").sum())
-    sent_count = int((df["Status"] != "New").sum())
+# ---------------- MANUAL LEAD FORM ----------------
+if show_manual:
+    with st.form("manual_lead_form", clear_on_submit=True):
+        st.markdown("**➕ Nayi Manual Lead Add Karein**")
+        mc1, mc2, mc3, mc4, mc5 = st.columns([2, 1.2, 1.2, 1.3, 1.2])
+        m_name = mc1.text_input("Business Name", placeholder="e.g. Royal Bakery")
+        m_city = mc2.selectbox("City", SINDH_CITIES)
+        m_cat = mc3.text_input("Category", value="Restaurant")
+        m_phone = mc4.text_input("Phone (03... or 923...)", placeholder="03013815237")
+        m_gap = mc5.selectbox("Online Gap", ["🔥 No Website", "🌐 Has Website"])
+        m_note = st.text_input("Follow-up Note", placeholder="e.g. Owner se sham 5 baje baat karni hai")
+        if st.form_submit_button("Save Lead"):
+            if m_name.strip():
+                clean_p = clean_pk_phone(m_phone)
+                st.session_state.leads.insert(0, {
+                    "id": st.session_state.next_id,
+                    "name": m_name.strip(),
+                    "city": m_city,
+                    "category": m_cat.strip() or "Business",
+                    "phone": clean_p,
+                    "gap": m_gap,
+                    "status": "New",
+                    "note": m_note.strip(),
+                    "pitch": fallback_pitch(m_name.strip(), m_city, selected_offer, m_gap),
+                })
+                st.session_state.next_id += 1
+                st.rerun()
 
-    m1, m2, m3, m4 = st.columns(4)
-    with m1:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-label">Total Leads Found</div><div class="kpi-value">{total_leads}</div></div>', unsafe_allow_html=True)
-    with m2:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-label">No Website (Hot Leads)</div><div class="kpi-value">{no_site_count}</div></div>', unsafe_allow_html=True)
-    with m3:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-label">Valid WhatsApp Numbers</div><div class="kpi-value">{wa_ready_count}</div></div>', unsafe_allow_html=True)
-    with m4:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-label">Contacted / Updated</div><div class="kpi-value">{sent_count}</div></div>', unsafe_allow_html=True)
+# ---------------- FILTER LEADS ----------------
+filtered_leads = []
+q = search_q.strip().lower()
+for lead in st.session_state.leads:
+    if city_filter != "All 20 Cities" and lead["city"] != city_filter:
+        continue
+    if gap_filter == "🔥 No Website Only" and "No Website" not in lead["gap"]:
+        continue
+    if gap_filter == "🌐 Has Website Only" and "Has Website" not in lead["gap"]:
+        continue
+    if status_filter != "All" and lead["status"] != status_filter:
+        continue
+    if q:
+        blob = f"{lead['name']} {lead['city']} {lead['category']} {lead['phone']} {lead['note']}".lower()
+        if q not in blob:
+            continue
+    filtered_leads.append(lead)
 
-    st.write("")
-    st.subheader("📋 Leads & Outreach Tracker")
-    st.caption("WhatsApp Link par click karke chat kholein, aur Status / Notes yahin update karein.")
+# ---------------- ACTIVE OFFER STRIP ----------------
+st.markdown(f"""
+<div class="offer-strip">
+    <div><strong>Active Offer:</strong> {selected_offer} — {OFFER_DETAILS[selected_offer]}</div>
+    <div><span class="badge-cat">Showing {len(filtered_leads)} of {len(st.session_state.leads)} leads</span></div>
+</div>
+""", unsafe_allow_html=True)
 
-    edited_df = st.data_editor(
-        df,
-        use_container_width=True,
-        hide_index=True,
-        column_config={
-            "WhatsApp Link": st.column_config.LinkColumn("WhatsApp Action", display_text="Open WhatsApp ↗"),
-            "Status": st.column_config.SelectboxColumn("Status", options=STATUS_OPTIONS, required=True),
-            "WhatsApp Pitch": st.column_config.TextColumn("WhatsApp Pitch", width="large"),
-            "Notes": st.column_config.TextColumn("Notes", width="medium"),
-        },
-        disabled=["Business Name", "City", "Phone", "Address", "Online Gap", "WhatsApp Link"],
-    )
-    st.session_state.leads_df = edited_df
+# ---------------- AI PITCH EDITOR PANEL (WHEN CLICKED) ----------------
+if st.session_state.active_pitch_id is not None:
+    target = next((x for x in st.session_state.leads if x["id"] == st.session_state.active_pitch_id), None)
+    if target:
+        with st.container(border=True):
+            p_top1, p_top2 = st.columns([4, 1])
+            p_top1.markdown(f"### ✨ AI Pitch Generator — {target['name']} ({target['city']})")
+            if p_top2.button("✖ Close Pitch", use_container_width=True):
+                st.session_state.active_pitch_id = None
+                st.rerun()
 
-    st.download_button(
-        label="⬇️ Export Leads CSV",
-        data=edited_df.to_csv(index=False).encode("utf-8-sig"),
-        file_name=f"nexora_leads_{city.lower()}_{date.today()}.csv",
-        mime="text/csv",
-    )
+            b_gen, b_wa = st.columns([1.4, 1.4])
+            if b_gen.button("🔄 Regenerate with Gemini AI", use_container_width=True):
+                target["pitch"] = generate_ai_pitch(gemini_key, target["name"], target["city"], selected_offer, target["gap"])
+                st.rerun()
+
+            edited_pitch = st.text_area("Edit Roman Urdu / English Pitch before sending:", value=target["pitch"], height=100)
+            target["pitch"] = edited_pitch
+
+            if target["phone"].startswith("923"):
+                wa_direct = f"https://wa.me/{target['phone']}?text={quote(target['pitch'])}"
+                b_wa.link_button("💬 Send on WhatsApp ↗", wa_direct, use_container_width=True)
+
+# ---------------- CRM TABLE HEADER ----------------
+st.markdown("""
+<div class="table-head">
+    <div style="display:grid; grid-template-columns: 2.2fr 1fr 1.2fr 1.2fr 1.4fr 1.7fr 1.8fr; gap:10px;">
+        <div>Business Name &amp; City</div>
+        <div>Category</div>
+        <div>Clean Phone (923...)</div>
+        <div>Online Gap</div>
+        <div>Status &amp; Follow-Up</div>
+        <div>Call / Follow-Up Note</div>
+        <div>Outreach Actions</div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+# ---------------- CRM ROWS ----------------
+if not filtered_leads:
+    st.info("Is filter ke mutabiq koi lead nahi mili. Filters reset karein ya nayi leads scrape karein.")
 else:
-    st.info("Upar se **Sindh City** aur **Category / Keyword** chunein aur **Scrape Leads** par click karein.")
+    for lead in filtered_leads:
+        with st.container(border=True):
+            c1, c2, c3, c4, c5, c6, c7 = st.columns([2.2, 1.0, 1.2, 1.2, 1.4, 1.7, 1.8])
+            with c1:
+                st.markdown(f"**{lead['name']}**")
+                st.caption(f"📍 {lead['city']}, Sindh")
+            with c2:
+                st.markdown(f"<span class='badge-cat'>{lead['category']}</span>", unsafe_allow_html=True)
+            with c3:
+                st.markdown(f"<span class='badge-phone'>{lead['phone']}</span>", unsafe_allow_html=True)
+            with c4:
+                badge_cls = "badge-hot" if "No Website" in lead["gap"] else "badge-web"
+                st.markdown(f"<span class='{badge_cls}'>{lead['gap']}</span>", unsafe_allow_html=True)
+            with c5:
+                new_status = st.selectbox(
+                    "Status",
+                    STATUS_OPTIONS,
+                    index=STATUS_OPTIONS.index(lead["status"]) if lead["status"] in STATUS_OPTIONS else 0,
+                    key=f"st_{lead['id']}",
+                    label_visibility="collapsed",
+                )
+                lead["status"] = new_status
+            with c6:
+                new_note = st.text_input(
+                    "Note",
+                    value=lead["note"],
+                    key=f"nt_{lead['id']}",
+                    label_visibility="collapsed",
+                    placeholder="Add note...",
+                )
+                lead["note"] = new_note
+            with c7:
+                act1, act2 = st.columns(2)
+                if act1.button("✨ AI Pitch", key=f"ai_{lead['id']}", use_container_width=True):
+                    st.session_state.active_pitch_id = lead["id"]
+                    st.rerun()
+                if lead["phone"].startswith("923"):
+                    wa_link = f"https://wa.me/{lead['phone']}?text={quote(lead['pitch'])}"
+                    act2.link_button("💬 WhatsApp", wa_link, use_container_width=True)
+                else:
+                    act2.caption("No WA")
 
 st.markdown("""
-    <div class="nexora-footer">
-        <strong>Nexora Suite</strong> • Built for Sindh B2B Software Outreach • Safe Limit: Max 25 WhatsApp Messages/Day
-    </div>
+<div class="nexora-footer">
+    <strong>Nexora Suite</strong> • 20 Sindh Cities B2B Lead Generation &amp; WhatsApp CRM • Safe Limit: 25 Messages/Day
+</div>
 """, unsafe_allow_html=True)
