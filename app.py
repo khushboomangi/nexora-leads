@@ -7,9 +7,15 @@ from google import genai
 
 st.set_page_config(page_title="Nexora Leads — Nexora Suite", page_icon="💜", layout="wide")
 
-# ---------------- CUSTOM CSS (NEXORA #4E004B CRM THEME) ----------------
+# ---------------- CUSTOM CSS (NEXORA #4E004B CRM THEME, NO SIDEBAR) ----------------
 st.markdown("""
 <style>
+    [data-testid="stSidebar"] {
+        display: none;
+    }
+    [data-testid="collapsedControl"] {
+        display: none;
+    }
     .block-container {
         padding-top: 1.2rem;
         padding-bottom: 2rem;
@@ -20,7 +26,7 @@ st.markdown("""
         border-radius: 20px;
         padding: 24px 28px;
         color: #FFFFFF;
-        margin-bottom: 20px;
+        margin-bottom: 18px;
         box-shadow: 0 12px 30px rgba(78, 0, 75, 0.25);
     }
     .hero-top {
@@ -263,7 +269,7 @@ def fetch_serper_places(serper_key: str, query_text: str) -> tuple[list, str | N
             timeout=20,
         )
         if resp.status_code in (401, 403):
-            return [], "Serper.dev API key invalid ya unauthorized hai. Sidebar mein sahi key check karein."
+            return [], "Serper.dev API key invalid ya unauthorized hai. Sahi key check karein."
         resp.raise_for_status()
         return resp.json().get("places", []), None
     except requests.RequestException as exc:
@@ -316,32 +322,10 @@ if "wa_date" not in st.session_state or st.session_state.wa_date != str(date.tod
     st.session_state.wa_sent_today = 0
 if "active_pitch_id" not in st.session_state:
     st.session_state.active_pitch_id = None
-
-# ---------------- SIDEBAR: API & SCRAPER CONFIG ----------------
-with st.sidebar:
-    st.subheader("🔑 API & Live Mode")
-    serper_key = st.text_input("Serper.dev API Key", value=get_secret("SERPER_API_KEY"), type="password")
-    gemini_key = st.text_input("Gemini API Key (Optional)", value=get_secret("GEMINI_API_KEY"), type="password")
-
-    st.divider()
-    st.subheader("🎯 Scraper Target Settings")
-    scrape_city = st.selectbox("Target City to Scrape", SINDH_CITIES, index=0)
-    scrape_keyword = st.text_input("Business Category / Keyword", value="restaurants")
-    scrape_cat_label = st.text_input("Category Tag", value="Restaurant")
-
-    st.divider()
-    st.subheader("🛡️ Daily WhatsApp Guardrail")
-    st.progress(min(1.0, st.session_state.wa_sent_today / DAILY_LIMIT))
-    st.caption(f"WhatsApp: **{st.session_state.wa_sent_today} / {DAILY_LIMIT}** today")
-    sc1, sc2 = st.columns(2)
-    with sc1:
-        if st.button("+1 Sent", use_container_width=True):
-            st.session_state.wa_sent_today += 1
-            st.rerun()
-    with sc2:
-        if st.button("Reset", use_container_width=True):
-            st.session_state.wa_sent_today = 0
-            st.rerun()
+if "serper_key_val" not in st.session_state:
+    st.session_state.serper_key_val = get_secret("SERPER_API_KEY")
+if "gemini_key_val" not in st.session_state:
+    st.session_state.gemini_key_val = get_secret("GEMINI_API_KEY")
 
 # ---------------- COMPUTE KPI METRICS ----------------
 all_leads = st.session_state.leads
@@ -349,7 +333,7 @@ total_count = len(all_leads)
 hot_count = sum(1 for x in all_leads if "No Website" in x["gap"])
 demos_count = sum(1 for x in all_leads if x["status"] == "Demo Booked")
 won_count = sum(1 for x in all_leads if x["status"] == "Closed / Won")
-mode_text = "🟢 Live API Mode" if serper_key.strip() else "🟡 Sample CRM Mode (Add Serper Key in Sidebar)"
+mode_text = "🟢 Live API Mode" if st.session_state.serper_key_val.strip() else "🟡 Sample CRM Mode (Open API & Scraper Setup Below)"
 
 # ---------------- HERO BANNER + 5 KPI CARDS ----------------
 st.markdown(f"""
@@ -402,6 +386,37 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
+# ---------------- IN-PAGE API, SCRAPER TARGET & 25/DAY COUNTER BAR ----------------
+with st.expander("🔑 API Keys, Scraper Target & 25/Day WhatsApp Counter (Main Page Controls)", expanded=not bool(st.session_state.serper_key_val.strip())):
+    k1, k2, k3, k4 = st.columns([2, 2, 1, 1])
+    st.session_state.serper_key_val = k1.text_input(
+        "Serper.dev API Key",
+        value=st.session_state.serper_key_val,
+        type="password",
+        placeholder="Paste Serper API key..."
+    )
+    st.session_state.gemini_key_val = k2.text_input(
+        "Gemini API Key (Optional)",
+        value=st.session_state.gemini_key_val,
+        type="password",
+        placeholder="Paste Gemini API key..."
+    )
+    with k3:
+        st.write("")
+        if st.button("➕ 1 WA Sent", use_container_width=True):
+            st.session_state.wa_sent_today += 1
+            st.rerun()
+    with k4:
+        st.write("")
+        if st.button("↺ Reset WA", use_container_width=True):
+            st.session_state.wa_sent_today = 0
+            st.rerun()
+
+    t1, t2, t3 = st.columns([1.5, 2, 1.5])
+    scrape_city = t1.selectbox("Scrape Target City", SINDH_CITIES, index=0)
+    scrape_keyword = t2.text_input("Google Maps Search Keyword", value="restaurants", placeholder="e.g. restaurants, clinics, pharmacies")
+    scrape_cat_label = t3.text_input("Lead Category Label", value="Restaurant")
+
 # ---------------- FILTER & ACTION CONTROLS ----------------
 f1, f2, f3, f4 = st.columns([2, 1.5, 1.5, 1.4])
 with f1:
@@ -438,15 +453,15 @@ with a3:
 
 # ---------------- RUN SERPER SCRAPER ----------------
 if run_scrape:
-    if not serper_key.strip():
-        st.warning("Left sidebar mein **Serper.dev API Key** daalein phir **Run Scraper / Add Sindh Leads** click karein.")
+    if not st.session_state.serper_key_val.strip():
+        st.warning("Upar **API Keys, Scraper Target & 25/Day WhatsApp Counter** section mein apni **Serper.dev API Key** daalein.")
     else:
         with st.spinner(f"{scrape_city} se '{scrape_keyword}' leads fetch ho rahi hain..."):
-            places, err = fetch_serper_places(serper_key, f"{scrape_keyword} in {scrape_city}, Sindh, Pakistan")
+            places, err = fetch_serper_places(st.session_state.serper_key_val, f"{scrape_keyword} in {scrape_city}, Sindh, Pakistan")
         if err:
             st.error(err)
         elif not places:
-            st.info("Koi naye results nahi mile. Sidebar mein keyword ya city change karke try karein.")
+            st.info("Koi naye results nahi mile. Keyword ya city change karke try karein.")
         else:
             existing_names = {x["name"].strip().lower() for x in st.session_state.leads}
             added = 0
@@ -542,7 +557,7 @@ if st.session_state.active_pitch_id is not None:
 
             b_gen, b_wa = st.columns([1.4, 1.4])
             if b_gen.button("🔄 Regenerate with Gemini AI", use_container_width=True):
-                target["pitch"] = generate_ai_pitch(gemini_key, target["name"], target["city"], selected_offer, target["gap"])
+                target["pitch"] = generate_ai_pitch(st.session_state.gemini_key_val, target["name"], target["city"], selected_offer, target["gap"])
                 st.rerun()
 
             edited_pitch = st.text_area("Edit Roman Urdu / English Pitch before sending:", value=target["pitch"], height=100)
