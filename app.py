@@ -1,3 +1,4 @@
+import re
 import streamlit as st
 import pandas as pd
 import requests
@@ -145,36 +146,6 @@ st.markdown("""
         font-weight: 700;
         display: inline-block;
     }
-    .badge-phone {
-        background: #F5F3FF;
-        color: #4C1D95;
-        border: 1px solid #DDD6FE;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 0.78rem;
-        font-weight: 700;
-        display: inline-block;
-    }
-    .badge-hot {
-        background: #FEF3C7;
-        color: #92400E;
-        border: 1px solid #FDE68A;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 0.76rem;
-        font-weight: 700;
-        display: inline-block;
-    }
-    .badge-web {
-        background: #E0F2FE;
-        color: #075985;
-        border: 1px solid #BAE6FD;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 0.76rem;
-        font-weight: 700;
-        display: inline-block;
-    }
     .stButton>button {
         background: linear-gradient(135deg, #4E004B 0%, #6E006A 100%);
         color: #FFFFFF;
@@ -212,6 +183,7 @@ OFFER_DETAILS = {
 }
 
 STATUS_OPTIONS = ["New", "Pitch Sent", "Replied", "Demo Booked", "Closed / Won", "Not Interested"]
+GAP_OPTIONS = ["🔥 No Website", "🌐 Has Website"]
 DAILY_LIMIT = 25
 
 # ---------------- HELPER FUNCTIONS ----------------
@@ -223,13 +195,41 @@ def get_secret(name: str) -> str:
 
 def clean_pk_phone(raw: str) -> str:
     digits = "".join(c for c in str(raw or "") if c.isdigit())
+    if not digits:
+        return "N/A"
     if digits.startswith("0092"):
         digits = digits[2:]
     if digits.startswith("03") and len(digits) == 11:
         digits = "92" + digits[1:]
     elif digits.startswith("3") and len(digits) == 10:
         digits = "92" + digits
-    return digits if digits.startswith("923") and len(digits) == 12 else (digits or "N/A")
+    return digits if digits.startswith("923") and len(digits) == 12 else digits
+
+def extract_place_phone(place: dict) -> str:
+    for field in ("phoneNumber", "phone"):
+        val = place.get(field)
+        if val:
+            cleaned = clean_pk_phone(val)
+            if cleaned != "N/A":
+                return cleaned
+    # Fallback: check if a Pakistani mobile number appears inside address or snippet
+    blob = f"{place.get('address', '')} {place.get('snippet', '')}"
+    match = re.search(r"(?:\+?92|0092|0)?\s*3\d{2}[-\s]?\d{7}", blob)
+    if match:
+        cleaned = clean_pk_phone(match.group(0))
+        if cleaned != "N/A":
+            return cleaned
+    return "N/A"
+
+def detect_online_gap(place: dict) -> str:
+    website = str(place.get("website") or "").strip().lower()
+    if not website:
+        return "🔥 No Website"
+    # Social/delivery listings are often placed in website field even when business lacks a proper site
+    social_domains = ("facebook.com", "fb.com", "instagram.com", "foodpanda.pk", "tiktok.com", "wa.me")
+    if any(dom in website for dom in social_domains):
+        return "🔥 No Website"
+    return "🌐 Has Website"
 
 def fallback_pitch(name: str, city: str, offer: str, gap: str) -> str:
     if "No Website" in gap:
@@ -469,9 +469,8 @@ if run_scrape:
                 title = (p.get("title") or "").strip()
                 if not title or title.lower() in existing_names:
                     continue
-                phone = clean_pk_phone(p.get("phoneNumber", ""))
-                has_site = bool(p.get("website"))
-                gap_label = "🌐 Has Website" if has_site else "🔥 No Website"
+                phone = extract_place_phone(p)
+                gap_label = detect_online_gap(p)
                 pitch = fallback_pitch(title, scrape_city, selected_offer, gap_label)
                 st.session_state.leads.insert(0, {
                     "id": st.session_state.next_id,
@@ -499,7 +498,7 @@ if show_manual:
         m_city = mc2.selectbox("City", SINDH_CITIES)
         m_cat = mc3.text_input("Category", value="Restaurant")
         m_phone = mc4.text_input("Phone (03... or 923...)", placeholder="03013815237")
-        m_gap = mc5.selectbox("Online Gap", ["🔥 No Website", "🌐 Has Website"])
+        m_gap = mc5.selectbox("Online Gap", GAP_OPTIONS)
         m_note = st.text_input("Follow-up Note", placeholder="e.g. Owner se sham 5 baje baat karni hai")
         if st.form_submit_button("Save Lead"):
             if m_name.strip():
@@ -563,18 +562,19 @@ if st.session_state.active_pitch_id is not None:
             edited_pitch = st.text_area("Edit Roman Urdu / English Pitch before sending:", value=target["pitch"], height=100)
             target["pitch"] = edited_pitch
 
-            if target["phone"].startswith("923"):
-                wa_direct = f"https://wa.me/{target['phone']}?text={quote(target['pitch'])}"
+            clean_target_phone = clean_pk_phone(target["phone"])
+            if clean_target_phone.startswith("923") and len(clean_target_phone) == 12:
+                wa_direct = f"https://wa.me/{clean_target_phone}?text={quote(target['pitch'])}"
                 b_wa.link_button("💬 Send on WhatsApp ↗", wa_direct, use_container_width=True)
 
 # ---------------- CRM TABLE HEADER ----------------
 st.markdown("""
 <div class="table-head">
-    <div style="display:grid; grid-template-columns: 2.2fr 1fr 1.2fr 1.2fr 1.4fr 1.7fr 1.8fr; gap:10px;">
+    <div style="display:grid; grid-template-columns: 2.1fr 0.9fr 1.3fr 1.3fr 1.3fr 1.6fr 1.8fr; gap:10px;">
         <div>Business Name &amp; City</div>
         <div>Category</div>
-        <div>Clean Phone (923...)</div>
-        <div>Online Gap</div>
+        <div>Phone (Edit / 923...)</div>
+        <div>Online Gap (Toggle)</div>
         <div>Status &amp; Follow-Up</div>
         <div>Call / Follow-Up Note</div>
         <div>Outreach Actions</div>
@@ -588,17 +588,30 @@ if not filtered_leads:
 else:
     for lead in filtered_leads:
         with st.container(border=True):
-            c1, c2, c3, c4, c5, c6, c7 = st.columns([2.2, 1.0, 1.2, 1.2, 1.4, 1.7, 1.8])
+            c1, c2, c3, c4, c5, c6, c7 = st.columns([2.1, 0.9, 1.3, 1.3, 1.3, 1.6, 1.8])
             with c1:
                 st.markdown(f"**{lead['name']}**")
                 st.caption(f"📍 {lead['city']}, Sindh")
             with c2:
                 st.markdown(f"<span class='badge-cat'>{lead['category']}</span>", unsafe_allow_html=True)
             with c3:
-                st.markdown(f"<span class='badge-phone'>{lead['phone']}</span>", unsafe_allow_html=True)
+                edited_phone_raw = st.text_input(
+                    "Phone",
+                    value=lead["phone"],
+                    key=f"ph_{lead['id']}",
+                    label_visibility="collapsed",
+                    placeholder="0301... or 923...",
+                )
+                lead["phone"] = clean_pk_phone(edited_phone_raw)
             with c4:
-                badge_cls = "badge-hot" if "No Website" in lead["gap"] else "badge-web"
-                st.markdown(f"<span class='{badge_cls}'>{lead['gap']}</span>", unsafe_allow_html=True)
+                new_gap = st.selectbox(
+                    "Online Gap",
+                    GAP_OPTIONS,
+                    index=GAP_OPTIONS.index(lead["gap"]) if lead["gap"] in GAP_OPTIONS else 0,
+                    key=f"gp_{lead['id']}",
+                    label_visibility="collapsed",
+                )
+                lead["gap"] = new_gap
             with c5:
                 new_status = st.selectbox(
                     "Status",
@@ -622,11 +635,11 @@ else:
                 if act1.button("✨ AI Pitch", key=f"ai_{lead['id']}", use_container_width=True):
                     st.session_state.active_pitch_id = lead["id"]
                     st.rerun()
-                if lead["phone"].startswith("923"):
+                if lead["phone"].startswith("923") and len(lead["phone"]) == 12:
                     wa_link = f"https://wa.me/{lead['phone']}?text={quote(lead['pitch'])}"
                     act2.link_button("💬 WhatsApp", wa_link, use_container_width=True)
                 else:
-                    act2.caption("No WA")
+                    act2.caption("Add 03xx...")
 
 st.markdown("""
 <div class="nexora-footer">
