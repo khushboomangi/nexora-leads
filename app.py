@@ -146,6 +146,36 @@ st.markdown("""
         font-weight: 700;
         display: inline-block;
     }
+    .badge-phone {
+        background: #F5F3FF;
+        color: #4C1D95;
+        border: 1px solid #DDD6FE;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-block;
+    }
+    .badge-hot {
+        background: #FEF3C7;
+        color: #92400E;
+        border: 1px solid #FDE68A;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        display: inline-block;
+    }
+    .badge-web {
+        background: #E0F2FE;
+        color: #075985;
+        border: 1px solid #BAE6FD;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        display: inline-block;
+    }
     .stButton>button {
         background: linear-gradient(135deg, #4E004B 0%, #6E006A 100%);
         color: #FFFFFF;
@@ -184,6 +214,10 @@ OFFER_DETAILS = {
 
 STATUS_OPTIONS = ["New", "Pitch Sent", "Replied", "Demo Booked", "Closed / Won", "Not Interested"]
 GAP_OPTIONS = ["🔥 No Website", "🌐 Has Website"]
+NON_WEBSITE_DOMAINS = (
+    "facebook.com", "fb.com", "instagram.com", "foodpanda.pk",
+    "tiktok.com", "wa.me", "whatsapp.com", "youtube.com", "linkedin.com"
+)
 DAILY_LIMIT = 25
 
 # ---------------- HELPER FUNCTIONS ----------------
@@ -196,43 +230,35 @@ def get_secret(name: str) -> str:
 def clean_pk_phone(raw: str) -> str:
     digits = "".join(c for c in str(raw or "") if c.isdigit())
     if not digits:
-        return "N/A"
+        return "Not Listed"
     if digits.startswith("0092"):
         digits = digits[2:]
     if digits.startswith("03") and len(digits) == 11:
         digits = "92" + digits[1:]
     elif digits.startswith("3") and len(digits) == 10:
         digits = "92" + digits
-    return digits if digits.startswith("923") and len(digits) == 12 else digits
+    return digits if digits.startswith("923") and len(digits) == 12 else "Not Listed"
 
-def extract_place_phone(place: dict) -> str:
-    for field in ("phoneNumber", "phone"):
-        val = place.get(field)
-        if val:
-            cleaned = clean_pk_phone(val)
-            if cleaned != "N/A":
-                return cleaned
-    # Fallback: check if a Pakistani mobile number appears inside address or snippet
-    blob = f"{place.get('address', '')} {place.get('snippet', '')}"
-    match = re.search(r"(?:\+?92|0092|0)?\s*3\d{2}[-\s]?\d{7}", blob)
-    if match:
-        cleaned = clean_pk_phone(match.group(0))
-        if cleaned != "N/A":
-            return cleaned
-    return "N/A"
+def find_phone_in_text(text: str) -> str:
+    match = re.search(r"(?:\+?92|0092|0)?\s*3\d{2}[-\s]?\d{7}", text or "")
+    return clean_pk_phone(match.group(0)) if match else "Not Listed"
 
-def detect_online_gap(place: dict) -> str:
-    website = str(place.get("website") or "").strip().lower()
-    if not website:
-        return "🔥 No Website"
-    # Social/delivery listings are often placed in website field even when business lacks a proper site
-    social_domains = ("facebook.com", "fb.com", "instagram.com", "foodpanda.pk", "tiktok.com", "wa.me")
-    if any(dom in website for dom in social_domains):
-        return "🔥 No Website"
-    return "🌐 Has Website"
+def is_real_website(url: str) -> bool:
+    u = str(url or "").strip().lower()
+    if not u or not (u.startswith("http://") or u.startswith("https://") or "." in u):
+        return False
+    return not any(dom in u for dom in NON_WEBSITE_DOMAINS)
 
-def fallback_pitch(name: str, city: str, offer: str, gap: str) -> str:
-    if "No Website" in gap:
+def normalize_url(url: str) -> str:
+    u = str(url or "").strip()
+    if not u:
+        return ""
+    if not u.startswith(("http://", "https://")):
+        u = "https://" + u
+    return u
+
+def fallback_pitch(name: str, city: str, offer: str, has_site: bool) -> str:
+    if not has_site:
         return (
             f"Assalam-o-Alaikum {name} team! {city} mein aapka business Google Maps par dekha — "
             f"abhi aapki apni website/system live nahi hai. Humara {offer} aapke daily records aur orders ko "
@@ -246,8 +272,9 @@ def fallback_pitch(name: str, city: str, offer: str, gap: str) -> str:
 
 def generate_ai_pitch(gemini_key: str, name: str, city: str, offer: str, gap: str) -> str:
     key = gemini_key.strip()
+    has_site = "Has Website" in gap
     if not key:
-        return fallback_pitch(name, city, offer, gap)
+        return fallback_pitch(name, city, offer, has_site)
     try:
         client = genai.Client(api_key=key)
         prompt = (
@@ -256,9 +283,9 @@ def generate_ai_pitch(gemini_key: str, name: str, city: str, offer: str, gap: st
             f"Start with 'Assalam-o-Alaikum', mention saving time and reducing manual errors, and ask for a quick demo."
         )
         res = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-        return (res.text or "").strip() or fallback_pitch(name, city, offer, gap)
+        return (res.text or "").strip() or fallback_pitch(name, city, offer, has_site)
     except Exception:
-        return fallback_pitch(name, city, offer, gap)
+        return fallback_pitch(name, city, offer, has_site)
 
 def fetch_serper_places(serper_key: str, query_text: str) -> tuple[list, str | None]:
     try:
@@ -273,7 +300,44 @@ def fetch_serper_places(serper_key: str, query_text: str) -> tuple[list, str | N
         resp.raise_for_status()
         return resp.json().get("places", []), None
     except requests.RequestException as exc:
-        return [], f"Serper API error: {exc}"
+        return [], f"Serper Places API error: {exc}"
+
+def search_missing_info(serper_key: str, title: str, city: str) -> tuple[str, str]:
+    """Backup organic search when phone or real website is missing in /places."""
+    try:
+        resp = requests.post(
+            "https://google.serper.dev/search",
+            headers={"X-API-KEY": serper_key.strip(), "Content-Type": "application/json"},
+            json={"q": f'"{title}" {city} Sindh phone OR contact OR website', "gl": "pk", "hl": "en", "num": 5},
+            timeout=15,
+        )
+        if resp.status_code != 200:
+            return "Not Listed", ""
+        data = resp.json()
+        found_phone = "Not Listed"
+        found_site = ""
+
+        kg = data.get("knowledgeGraph") or {}
+        if kg.get("phoneNumber"):
+            found_phone = clean_pk_phone(kg["phoneNumber"])
+        if kg.get("website") and is_real_website(kg["website"]):
+            found_site = normalize_url(kg["website"])
+
+        for item in data.get("organic", []):
+            link = item.get("link", "")
+            snippet = f"{item.get('title', '')} {item.get('snippet', '')}"
+            if not found_site and is_real_website(link):
+                # Avoid generic directories/maps if possible
+                if not any(d in link.lower() for d in ("google.com/maps", "yelp.com", "tripadvisor.com")):
+                    found_site = normalize_url(link)
+            if found_phone == "Not Listed":
+                p = find_phone_in_text(snippet)
+                if p != "Not Listed":
+                    found_phone = p
+
+        return found_phone, found_site
+    except Exception:
+        return "Not Listed", ""
 
 def default_seed_leads() -> list[dict]:
     return [
@@ -283,10 +347,11 @@ def default_seed_leads() -> list[dict]:
             "city": "Nawabshah",
             "category": "Clinic",
             "phone": "923173611146",
+            "website": "",
             "gap": "🔥 No Website",
             "status": "New",
-            "note": "Serper: Mohsin Medicare",
-            "pitch": fallback_pitch("Mohsin Medicare Center", "Nawabshah", "Nexora Clinic System", "🔥 No Website"),
+            "note": "Seed lead",
+            "pitch": fallback_pitch("Mohsin Medicare Center", "Nawabshah", "Nexora Clinic System", False),
         },
         {
             "id": 2,
@@ -294,21 +359,11 @@ def default_seed_leads() -> list[dict]:
             "city": "Nawabshah",
             "category": "Restaurant",
             "phone": "923013815237",
+            "website": "",
             "gap": "🔥 No Website",
             "status": "Pitch Sent",
             "note": "Sakrand Road branch",
-            "pitch": fallback_pitch("Zaiqa Biryani & BBQ House", "Nawabshah", "Restaurant Ordering App", "🔥 No Website"),
-        },
-        {
-            "id": 3,
-            "name": "Al-Shifa Care Pharmacy",
-            "city": "Hyderabad",
-            "category": "Pharmacy",
-            "phone": "923213045512",
-            "gap": "🔥 No Website",
-            "status": "Demo Booked",
-            "note": "Evening 6 PM call",
-            "pitch": fallback_pitch("Al-Shifa Care Pharmacy", "Hyderabad", "SmartStock Inventory & POS", "🔥 No Website"),
+            "pitch": fallback_pitch("Zaiqa Biryani & BBQ House", "Nawabshah", "Restaurant Ordering App", False),
         },
     ]
 
@@ -316,7 +371,7 @@ def default_seed_leads() -> list[dict]:
 if "leads" not in st.session_state:
     st.session_state.leads = default_seed_leads()
 if "next_id" not in st.session_state:
-    st.session_state.next_id = 4
+    st.session_state.next_id = 3
 if "wa_date" not in st.session_state or st.session_state.wa_date != str(date.today()):
     st.session_state.wa_date = str(date.today())
     st.session_state.wa_sent_today = 0
@@ -333,7 +388,7 @@ total_count = len(all_leads)
 hot_count = sum(1 for x in all_leads if "No Website" in x["gap"])
 demos_count = sum(1 for x in all_leads if x["status"] == "Demo Booked")
 won_count = sum(1 for x in all_leads if x["status"] == "Closed / Won")
-mode_text = "🟢 Live API Mode" if st.session_state.serper_key_val.strip() else "🟡 Sample CRM Mode (Open API & Scraper Setup Below)"
+mode_text = "🟢 Live API + Auto-Enrich Mode" if st.session_state.serper_key_val.strip() else "🟡 Sample CRM Mode (Open API Setup Below)"
 
 # ---------------- HERO BANNER + 5 KPI CARDS ----------------
 st.markdown(f"""
@@ -347,7 +402,7 @@ st.markdown(f"""
                         <h1 class="hero-title">Nexora Leads</h1>
                         <span class="hero-pill">NEXORA SUITE — SINDH B2B OUTREACH</span>
                     </div>
-                    <p class="hero-sub">20 Sindh Cities • Google Maps (Serper API) + Gemini AI Roman Urdu &amp; English Outreach</p>
+                    <p class="hero-sub">20 Sindh Cities • Google Maps + Search Auto-Lookup + Gemini AI Outreach</p>
                 </div>
             </div>
             <span class="mode-badge">{mode_text}</span>
@@ -365,7 +420,7 @@ st.markdown(f"""
         <div class="kpi-glass">
             <div class="kpi-top"><span>Hot Leads</span><span>🔥</span></div>
             <div class="kpi-num" style="color:#FDE68A;">{hot_count}</div>
-            <div class="kpi-foot">No Website / High Gap</div>
+            <div class="kpi-foot">Verified No Website</div>
         </div>
         <div class="kpi-glass">
             <div class="kpi-top"><span>WhatsApp Sent Today</span><span>📲</span></div>
@@ -412,10 +467,11 @@ with st.expander("🔑 API Keys, Scraper Target & 25/Day WhatsApp Counter (Main 
             st.session_state.wa_sent_today = 0
             st.rerun()
 
-    t1, t2, t3 = st.columns([1.5, 2, 1.5])
+    t1, t2, t3, t4 = st.columns([1.4, 2, 1.3, 1.5])
     scrape_city = t1.selectbox("Scrape Target City", SINDH_CITIES, index=0)
     scrape_keyword = t2.text_input("Google Maps Search Keyword", value="restaurants", placeholder="e.g. restaurants, clinics, pharmacies")
     scrape_cat_label = t3.text_input("Lead Category Label", value="Restaurant")
+    auto_enrich = t4.checkbox("Auto-lookup missing phone/site", value=True)
 
 # ---------------- FILTER & ACTION CONTROLS ----------------
 f1, f2, f3, f4 = st.columns([2, 1.5, 1.5, 1.4])
@@ -451,12 +507,12 @@ with a3:
         use_container_width=True,
     )
 
-# ---------------- RUN SERPER SCRAPER ----------------
+# ---------------- RUN SERPER SCRAPER + AUTO-ENRICH ----------------
 if run_scrape:
     if not st.session_state.serper_key_val.strip():
         st.warning("Upar **API Keys, Scraper Target & 25/Day WhatsApp Counter** section mein apni **Serper.dev API Key** daalein.")
     else:
-        with st.spinner(f"{scrape_city} se '{scrape_keyword}' leads fetch ho rahi hain..."):
+        with st.spinner(f"{scrape_city} se '{scrape_keyword}' leads aur unki info fetch ho rahi hai..."):
             places, err = fetch_serper_places(st.session_state.serper_key_val, f"{scrape_keyword} in {scrape_city}, Sindh, Pakistan")
         if err:
             st.error(err)
@@ -469,24 +525,43 @@ if run_scrape:
                 title = (p.get("title") or "").strip()
                 if not title or title.lower() in existing_names:
                     continue
-                phone = extract_place_phone(p)
-                gap_label = detect_online_gap(p)
-                pitch = fallback_pitch(title, scrape_city, selected_offer, gap_label)
+
+                raw_phone = p.get("phoneNumber") or p.get("phone") or ""
+                phone = clean_pk_phone(raw_phone)
+                if phone == "Not Listed":
+                    phone = find_phone_in_text(f"{p.get('address', '')} {p.get('snippet', '')}")
+
+                raw_site = str(p.get("website") or "").strip()
+                real_site = normalize_url(raw_site) if is_real_website(raw_site) else ""
+
+                if auto_enrich and (phone == "Not Listed" or not real_site):
+                    extra_phone, extra_site = search_missing_info(st.session_state.serper_key_val, title, scrape_city)
+                    if phone == "Not Listed" and extra_phone != "Not Listed":
+                        phone = extra_phone
+                    if not real_site and extra_site:
+                        real_site = extra_site
+
+                has_site = bool(real_site)
+                gap_label = "🌐 Has Website" if has_site else "🔥 No Website"
+                pitch = fallback_pitch(title, scrape_city, selected_offer, has_site)
+
                 st.session_state.leads.insert(0, {
                     "id": st.session_state.next_id,
                     "name": title,
                     "city": scrape_city,
                     "category": scrape_cat_label.strip() or scrape_keyword.title(),
                     "phone": phone,
+                    "website": real_site,
                     "gap": gap_label,
                     "status": "New",
-                    "note": f"Serper: {title[:22]}",
+                    "note": real_site if real_site else (raw_site if raw_site else "Maps listing"),
                     "pitch": pitch,
                 })
                 st.session_state.next_id += 1
                 existing_names.add(title.lower())
                 added += 1
-            st.success(f"{added} nayi leads ({scrape_city}) list mein add ho gayi hain!")
+
+            st.success(f"{added} leads ({scrape_city}) add ho gayi hain — missing phone/website ke liye auto-lookup bhi chala diya gaya hai.")
             st.rerun()
 
 # ---------------- MANUAL LEAD FORM ----------------
@@ -503,16 +578,18 @@ if show_manual:
         if st.form_submit_button("Save Lead"):
             if m_name.strip():
                 clean_p = clean_pk_phone(m_phone)
+                has_site_m = "Has Website" in m_gap
                 st.session_state.leads.insert(0, {
                     "id": st.session_state.next_id,
                     "name": m_name.strip(),
                     "city": m_city,
                     "category": m_cat.strip() or "Business",
                     "phone": clean_p,
+                    "website": "",
                     "gap": m_gap,
                     "status": "New",
                     "note": m_note.strip(),
-                    "pitch": fallback_pitch(m_name.strip(), m_city, selected_offer, m_gap),
+                    "pitch": fallback_pitch(m_name.strip(), m_city, selected_offer, has_site_m),
                 })
                 st.session_state.next_id += 1
                 st.rerun()
@@ -530,7 +607,7 @@ for lead in st.session_state.leads:
     if status_filter != "All" and lead["status"] != status_filter:
         continue
     if q:
-        blob = f"{lead['name']} {lead['city']} {lead['category']} {lead['phone']} {lead['note']}".lower()
+        blob = f"{lead['name']} {lead['city']} {lead['category']} {lead['phone']} {lead.get('website', '')} {lead['note']}".lower()
         if q not in blob:
             continue
     filtered_leads.append(lead)
@@ -562,19 +639,18 @@ if st.session_state.active_pitch_id is not None:
             edited_pitch = st.text_area("Edit Roman Urdu / English Pitch before sending:", value=target["pitch"], height=100)
             target["pitch"] = edited_pitch
 
-            clean_target_phone = clean_pk_phone(target["phone"])
-            if clean_target_phone.startswith("923") and len(clean_target_phone) == 12:
-                wa_direct = f"https://wa.me/{clean_target_phone}?text={quote(target['pitch'])}"
+            if target["phone"].startswith("923") and len(target["phone"]) == 12:
+                wa_direct = f"https://wa.me/{target['phone']}?text={quote(target['pitch'])}"
                 b_wa.link_button("💬 Send on WhatsApp ↗", wa_direct, use_container_width=True)
 
 # ---------------- CRM TABLE HEADER ----------------
 st.markdown("""
 <div class="table-head">
-    <div style="display:grid; grid-template-columns: 2.1fr 0.9fr 1.3fr 1.3fr 1.3fr 1.6fr 1.8fr; gap:10px;">
+    <div style="display:grid; grid-template-columns: 2.2fr 0.9fr 1.2fr 1.5fr 1.3fr 1.5fr 1.8fr; gap:10px;">
         <div>Business Name &amp; City</div>
         <div>Category</div>
-        <div>Phone (Edit / 923...)</div>
-        <div>Online Gap (Toggle)</div>
+        <div>Phone (923...)</div>
+        <div>Website Status &amp; Link</div>
         <div>Status &amp; Follow-Up</div>
         <div>Call / Follow-Up Note</div>
         <div>Outreach Actions</div>
@@ -588,30 +664,23 @@ if not filtered_leads:
 else:
     for lead in filtered_leads:
         with st.container(border=True):
-            c1, c2, c3, c4, c5, c6, c7 = st.columns([2.1, 0.9, 1.3, 1.3, 1.3, 1.6, 1.8])
+            c1, c2, c3, c4, c5, c6, c7 = st.columns([2.2, 0.9, 1.2, 1.5, 1.3, 1.5, 1.8])
             with c1:
                 st.markdown(f"**{lead['name']}**")
                 st.caption(f"📍 {lead['city']}, Sindh")
             with c2:
                 st.markdown(f"<span class='badge-cat'>{lead['category']}</span>", unsafe_allow_html=True)
             with c3:
-                edited_phone_raw = st.text_input(
-                    "Phone",
-                    value=lead["phone"],
-                    key=f"ph_{lead['id']}",
-                    label_visibility="collapsed",
-                    placeholder="0301... or 923...",
-                )
-                lead["phone"] = clean_pk_phone(edited_phone_raw)
+                if lead["phone"].startswith("923") and len(lead["phone"]) == 12:
+                    st.markdown(f"<span class='badge-phone'>{lead['phone']}</span>", unsafe_allow_html=True)
+                else:
+                    st.caption("Not Listed")
             with c4:
-                new_gap = st.selectbox(
-                    "Online Gap",
-                    GAP_OPTIONS,
-                    index=GAP_OPTIONS.index(lead["gap"]) if lead["gap"] in GAP_OPTIONS else 0,
-                    key=f"gp_{lead['id']}",
-                    label_visibility="collapsed",
-                )
-                lead["gap"] = new_gap
+                has_w = "Has Website" in lead["gap"]
+                badge_cls = "badge-web" if has_w else "badge-hot"
+                st.markdown(f"<span class='{badge_cls}'>{lead['gap']}</span>", unsafe_allow_html=True)
+                if lead.get("website"):
+                    st.caption(f"🔗 {lead['website'][:34]}")
             with c5:
                 new_status = st.selectbox(
                     "Status",
@@ -639,7 +708,7 @@ else:
                     wa_link = f"https://wa.me/{lead['phone']}?text={quote(lead['pitch'])}"
                     act2.link_button("💬 WhatsApp", wa_link, use_container_width=True)
                 else:
-                    act2.caption("Add 03xx...")
+                    act2.caption("No WA")
 
 st.markdown("""
 <div class="nexora-footer">
