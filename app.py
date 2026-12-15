@@ -1,9 +1,10 @@
 import re
-import streamlit as st
-import pandas as pd
-import requests
 from datetime import date
 from urllib.parse import quote
+
+import pandas as pd
+import requests
+import streamlit as st
 from google import genai
 
 st.set_page_config(page_title="Nexora Leads — Nexora Suite", page_icon="💜", layout="wide")
@@ -303,12 +304,12 @@ def fetch_serper_places(serper_key: str, query_text: str) -> tuple[list, str | N
         return [], f"Serper Places API error: {exc}"
 
 def search_missing_info(serper_key: str, title: str, city: str) -> tuple[str, str]:
-    """Backup organic search when phone or real website is missing in /places."""
+    """Backup organic search only for phone & verified KnowledgeGraph website (no random 404 links)."""
     try:
         resp = requests.post(
             "https://google.serper.dev/search",
             headers={"X-API-KEY": serper_key.strip(), "Content-Type": "application/json"},
-            json={"q": f'"{title}" {city} Sindh phone OR contact OR website', "gl": "pk", "hl": "en", "num": 5},
+            json={"q": f'"{title}" {city} Sindh phone OR contact', "gl": "pk", "hl": "en", "num": 5},
             timeout=15,
         )
         if resp.status_code != 200:
@@ -323,17 +324,13 @@ def search_missing_info(serper_key: str, title: str, city: str) -> tuple[str, st
         if kg.get("website") and is_real_website(kg["website"]):
             found_site = normalize_url(kg["website"])
 
-        for item in data.get("organic", []):
-            link = item.get("link", "")
-            snippet = f"{item.get('title', '')} {item.get('snippet', '')}"
-            if not found_site and is_real_website(link):
-                # Avoid generic directories/maps if possible
-                if not any(d in link.lower() for d in ("google.com/maps", "yelp.com", "tripadvisor.com")):
-                    found_site = normalize_url(link)
-            if found_phone == "Not Listed":
+        if found_phone == "Not Listed":
+            for item in data.get("organic", []):
+                snippet = f"{item.get('title', '')} {item.get('snippet', '')}"
                 p = find_phone_in_text(snippet)
                 if p != "Not Listed":
                     found_phone = p
+                    break
 
         return found_phone, found_site
     except Exception:
@@ -554,14 +551,14 @@ if run_scrape:
                     "website": real_site,
                     "gap": gap_label,
                     "status": "New",
-                    "note": real_site if real_site else (raw_site if raw_site else "Maps listing"),
+                    "note": "Maps listing",
                     "pitch": pitch,
                 })
                 st.session_state.next_id += 1
                 existing_names.add(title.lower())
                 added += 1
 
-            st.success(f"{added} leads ({scrape_city}) add ho gayi hain — missing phone/website ke liye auto-lookup bhi chala diya gaya hai.")
+            st.success(f"{added} leads ({scrape_city}) add ho gayi hain.")
             st.rerun()
 
 # ---------------- MANUAL LEAD FORM ----------------
@@ -650,7 +647,7 @@ st.markdown("""
         <div>Business Name &amp; City</div>
         <div>Category</div>
         <div>Phone (923...)</div>
-        <div>Website Status &amp; Link</div>
+        <div>Website Status</div>
         <div>Status &amp; Follow-Up</div>
         <div>Call / Follow-Up Note</div>
         <div>Outreach Actions</div>
@@ -679,8 +676,6 @@ else:
                 has_w = "Has Website" in lead["gap"]
                 badge_cls = "badge-web" if has_w else "badge-hot"
                 st.markdown(f"<span class='{badge_cls}'>{lead['gap']}</span>", unsafe_allow_html=True)
-                if lead.get("website"):
-                    st.caption(f"🔗 {lead['website'][:34]}")
             with c5:
                 new_status = st.selectbox(
                     "Status",
