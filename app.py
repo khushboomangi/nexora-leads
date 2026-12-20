@@ -147,7 +147,8 @@ BLOCKED_DOMAINS = (
 )
 
 STOP_WORDS = {
-    "restaurant", "restaurants", "hotel", "cafe", "bakery", "clinic", "hospital",
+    "restaurant", "restaurants", "hotel", "cafe", "bakery", "bakers", "baker",
+    "sweets", "sweet", "cake", "cakes", "custom", "clinic", "hospital",
     "pharmacy", "medical", "store", "mart", "center", "centre", "food", "foods",
     "nawabshah", "hyderabad", "karachi", "sukkur", "larkana", "sindh", "pakistan",
     "zero", "point", "vip", "road", "main", "branch", "the", "and", "of", "by", "new"
@@ -163,21 +164,18 @@ def get_secret(name: str) -> str:
         return ""
 
 def clean_pk_phone(raw: str) -> str:
-    """Returns 923xxxxxxxxx for WhatsApp mobile, or formatted landline, or 'Not Listed'."""
     s = str(raw or "").strip()
     digits = "".join(c for c in s if c.isdigit())
     if not digits:
         return "Not Listed"
     if digits.startswith("0092"):
         digits = digits[2:]
-    # Mobile normalization for WhatsApp
     if digits.startswith("03") and len(digits) == 11:
         return "92" + digits[1:]
     if digits.startswith("3") and len(digits) == 10:
         return "92" + digits
     if digits.startswith("923") and len(digits) == 12:
         return digits
-    # Pakistani Landline (e.g. 0244-361234, 021-..., 022-...)
     if digits.startswith("0") and 9 <= len(digits) <= 11:
         return digits
     if digits.startswith("92") and 10 <= len(digits) <= 12:
@@ -188,13 +186,11 @@ def is_whatsapp_mobile(phone: str) -> bool:
     return bool(phone and phone.startswith("923") and len(phone) == 12 and phone.isdigit())
 
 def find_phone_in_text(text: str) -> str:
-    # Prefer mobile 03xx / +92 3xx first
     mob = re.search(r"(?:\+?92|0092|0)?\s*3\d{2}[-\s]?\d{7}", text or "")
     if mob:
         res = clean_pk_phone(mob.group(0))
         if is_whatsapp_mobile(res):
             return res
-    # Fallback to landline (02xx / 07xx etc.)
     land = re.search(r"\b0\d{2,3}[-\s]?\d{6,8}\b", text or "")
     if land:
         return clean_pk_phone(land.group(0))
@@ -281,21 +277,20 @@ def fetch_serper_places(serper_key: str, query_text: str) -> tuple[list, str | N
         return [], f"Serper Places API error: {exc}"
 
 def enrich_business_info(serper_key: str, title: str, city: str) -> tuple[str, str]:
-    """Deep lookup via Serper /search for mobile/landline phone and official brand-matched website."""
+    """Direct brand search via Serper /search for phone and verified official domain."""
     found_phone = "Not Listed"
     found_domain = ""
     try:
         resp = requests.post(
             "https://google.serper.dev/search",
             headers={"X-API-KEY": serper_key.strip(), "Content-Type": "application/json"},
-            json={"q": f"{title} {city} contact number website", "gl": "pk", "hl": "en", "num": 6},
+            json={"q": f"{title} {city}", "gl": "pk", "hl": "en", "num": 6},
             timeout=15,
         )
         if resp.status_code != 200:
             return found_phone, found_domain
         data = resp.json()
 
-        # 1. Knowledge Graph (most reliable)
         kg = data.get("knowledgeGraph") or {}
         if kg.get("phoneNumber"):
             p = clean_pk_phone(kg["phoneNumber"])
@@ -303,10 +298,9 @@ def enrich_business_info(serper_key: str, title: str, city: str) -> tuple[str, s
                 found_phone = p
         if kg.get("website"):
             d = extract_clean_domain(kg["website"])
-            if d:
+            if d and domain_matches_brand(d, title):
                 found_domain = d
 
-        # 2. Organic results (phone from snippets + brand-matched official domain)
         for item in data.get("organic", []):
             snippet = f"{item.get('title', '')} {item.get('snippet', '')}"
             if found_phone == "Not Listed" or not is_whatsapp_mobile(found_phone):
@@ -323,7 +317,6 @@ def enrich_business_info(serper_key: str, title: str, city: str) -> tuple[str, s
         return found_phone, found_domain
 
 def expand_search_queries(keyword: str, city: str) -> list[str]:
-    """Automatically includes related terms so places like Piatto Bakery & Cafe aren't missed."""
     kw = keyword.strip().lower()
     queries = [f"{keyword.strip()} in {city}, Sindh, Pakistan"]
     if kw in ("restaurant", "restaurants", "food"):
@@ -383,7 +376,7 @@ total_count = len(all_leads)
 hot_count = sum(1 for x in all_leads if "No Website" in x["gap"])
 demos_count = sum(1 for x in all_leads if x["status"] == "Demo Booked")
 won_count = sum(1 for x in all_leads if x["status"] == "Closed / Won")
-mode_text = "🟢 Live API + Smart Sweep & Brand Check" if st.session_state.serper_key_val.strip() else "🟡 Sample Mode (Open API Setup Below)"
+mode_text = "🟢 Live API + Strict Brand Check" if st.session_state.serper_key_val.strip() else "🟡 Sample Mode (Open API Setup Below)"
 
 # ---------------- HERO BANNER + 5 KPI CARDS ----------------
 st.markdown(f"""
@@ -397,7 +390,7 @@ st.markdown(f"""
                         <h1 class="hero-title">Nexora Leads</h1>
                         <span class="hero-pill">NEXORA SUITE — SINDH B2B OUTREACH</span>
                     </div>
-                    <p class="hero-sub">20 Sindh Cities • Multi-Query Maps Sweep + Brand Website Verification + AI Pitch</p>
+                    <p class="hero-sub">20 Sindh Cities • Multi-Query Maps Sweep + Strict Brand Website Check + AI Pitch</p>
                 </div>
             </div>
             <span class="mode-badge">{mode_text}</span>
@@ -492,7 +485,7 @@ with a3:
         use_container_width=True,
     )
 
-# ---------------- RUN SERPER SCRAPER (MULTI-QUERY + BRAND ENRICHMENT) ----------------
+# ---------------- RUN SERPER SCRAPER (MULTI-QUERY + STRICT BRAND CHECK) ----------------
 if run_scrape:
     if not st.session_state.serper_key_val.strip():
         st.warning("Upar **API Keys** section mein apni **Serper.dev API Key** daalein.")
@@ -500,7 +493,7 @@ if run_scrape:
         queries = expand_search_queries(scrape_keyword, scrape_city)
         raw_places = []
         last_err = None
-        with st.spinner(f"{scrape_city} mein '{scrape_keyword}' (aur related categories) scan ho rahi hain..."):
+        with st.spinner(f"{scrape_city} mein '{scrape_keyword}' scan ho rahi hai..."):
             for q_str in queries:
                 pls, err = fetch_serper_places(st.session_state.serper_key_val, q_str)
                 if err:
@@ -514,12 +507,6 @@ if run_scrape:
             st.info("Koi naye results nahi mile. Keyword ya city change karke try karein.")
         else:
             existing_names = {x["name"].strip().lower() for x in st.session_state.leads}
-            known_brand_domains: dict[str, str] = {}
-            for item in st.session_state.leads:
-                if item.get("domain"):
-                    for w in brand_keywords(item["name"]):
-                        known_brand_domains.setdefault(w, item["domain"])
-
             added = 0
             for p in raw_places:
                 title = (p.get("title") or "").strip()
@@ -532,6 +519,8 @@ if run_scrape:
                     phone = find_phone_in_text(f"{p.get('address', '')} {p.get('snippet', '')}")
 
                 clean_domain = extract_clean_domain(p.get("website", ""))
+                if clean_domain and not domain_matches_brand(clean_domain, title):
+                    clean_domain = ""
 
                 if auto_enrich and (phone == "Not Listed" or not is_whatsapp_mobile(phone) or not clean_domain):
                     extra_phone, extra_domain = enrich_business_info(st.session_state.serper_key_val, title, scrape_city)
@@ -539,12 +528,6 @@ if run_scrape:
                         phone = extra_phone
                     if not clean_domain and extra_domain:
                         clean_domain = extra_domain
-
-                if not clean_domain:
-                    for w in brand_keywords(title):
-                        if w in known_brand_domains:
-                            clean_domain = known_brand_domains[w]
-                            break
 
                 has_site = bool(clean_domain)
                 gap_label = "🌐 Has Website" if has_site else "🔥 No Website"
@@ -564,9 +547,6 @@ if run_scrape:
                 })
                 st.session_state.next_id += 1
                 existing_names.add(title.lower())
-                if clean_domain:
-                    for w in brand_keywords(title):
-                        known_brand_domains.setdefault(w, clean_domain)
                 added += 1
 
             st.success(f"{added} nayi leads ({scrape_city}) add ho gayi hain!")
@@ -729,6 +709,9 @@ else:
                         if ed:
                             lead["domain"] = ed
                             lead["gap"] = "🌐 Has Website"
+                        else:
+                            lead["domain"] = ""
+                            lead["gap"] = "🔥 No Website"
                         st.rerun()
 
 # ---------------- CLEAR LIST UTILITY ----------------
