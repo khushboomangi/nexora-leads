@@ -231,6 +231,20 @@ def domain_matches_brand(domain: str, title: str) -> bool:
         return False
     return any(w in clean_dom for w in words)
 
+def sync_branch_domains(leads: list[dict]) -> None:
+    brand_domains: dict[str, str] = {}
+    for item in leads:
+        if item.get("domain"):
+            for k in brand_keywords(item["name"]):
+                brand_domains.setdefault(k, item["domain"])
+    for item in leads:
+        if not item.get("domain"):
+            for k in brand_keywords(item["name"]):
+                if k in brand_domains:
+                    item["domain"] = brand_domains[k]
+                    item["gap"] = "🌐 Has Website"
+                    break
+
 def fallback_pitch(name: str, city: str, offer: str, has_site: bool) -> str:
     if not has_site:
         return (
@@ -376,7 +390,7 @@ total_count = len(all_leads)
 hot_count = sum(1 for x in all_leads if "No Website" in x["gap"])
 demos_count = sum(1 for x in all_leads if x["status"] == "Demo Booked")
 won_count = sum(1 for x in all_leads if x["status"] == "Closed / Won")
-mode_text = "🟢 Live API + Strict Brand Check" if st.session_state.serper_key_val.strip() else "🟡 Sample Mode (Open API Setup Below)"
+mode_text = "🟢 Live API + Branch Sync" if st.session_state.serper_key_val.strip() else "🟡 Sample Mode (Open API Setup Below)"
 
 # ---------------- HERO BANNER + 5 KPI CARDS ----------------
 st.markdown(f"""
@@ -390,7 +404,7 @@ st.markdown(f"""
                         <h1 class="hero-title">Nexora Leads</h1>
                         <span class="hero-pill">NEXORA SUITE — SINDH B2B OUTREACH</span>
                     </div>
-                    <p class="hero-sub">20 Sindh Cities • Multi-Query Maps Sweep + Strict Brand Website Check + AI Pitch</p>
+                    <p class="hero-sub">20 Sindh Cities • Multi-Query Maps Sweep + Brand Website Sync + AI Pitch</p>
                 </div>
             </div>
             <span class="mode-badge">{mode_text}</span>
@@ -485,7 +499,7 @@ with a3:
         use_container_width=True,
     )
 
-# ---------------- RUN SERPER SCRAPER (MULTI-QUERY + STRICT BRAND CHECK) ----------------
+# ---------------- RUN SERPER SCRAPER (MULTI-QUERY + BRANCH SYNC) ----------------
 if run_scrape:
     if not st.session_state.serper_key_val.strip():
         st.warning("Upar **API Keys** section mein apni **Serper.dev API Key** daalein.")
@@ -549,6 +563,7 @@ if run_scrape:
                 existing_names.add(title.lower())
                 added += 1
 
+            sync_branch_domains(st.session_state.leads)
             st.success(f"{added} nayi leads ({scrape_city}) add ho gayi hain!")
             st.rerun()
 
@@ -580,6 +595,7 @@ if show_manual:
                     "pitch": fallback_pitch(m_name.strip(), m_city, selected_offer, has_site_m),
                 })
                 st.session_state.next_id += 1
+                sync_branch_domains(st.session_state.leads)
                 st.rerun()
 
 # ---------------- FILTER LEADS ----------------
@@ -712,6 +728,7 @@ else:
                         else:
                             lead["domain"] = ""
                             lead["gap"] = "🔥 No Website"
+                        sync_branch_domains(st.session_state.leads)
                         st.rerun()
 
 # ---------------- CLEAR LIST UTILITY ----------------
