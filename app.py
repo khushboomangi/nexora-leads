@@ -224,6 +224,13 @@ BLOCKED_DOMAINS = (
     "yelp.com", "tripadvisor.com", "zomato.com", "daraz.pk", "olx.com.pk"
 )
 
+STOP_WORDS = {
+    "restaurant", "restaurants", "hotel", "cafe", "bakery", "clinic",
+    "hospital", "pharmacy", "medical", "store", "mart", "center", "centre",
+    "nawabshah", "hyderabad", "karachi", "sukkur", "larkana", "sindh",
+    "zero", "point", "vip", "road", "main", "branch", "the", "and", "of", "by"
+}
+
 DAILY_LIMIT = 25
 
 # ---------------- HELPER FUNCTIONS ----------------
@@ -267,6 +274,20 @@ def extract_clean_domain(url: str) -> str:
         return host
     except Exception:
         return ""
+
+def domain_matches_brand(domain: str, title: str) -> bool:
+    """Only accept a domain from organic search if it matches the business name."""
+    if not domain or not title:
+        return False
+    base_host = domain.split(".")[0].lower()
+    clean_dom = re.sub(r"[^a-z0-9]", "", base_host)
+    words = [
+        w for w in re.findall(r"[a-z0-9]+", title.lower())
+        if w not in STOP_WORDS and len(w) >= 2
+    ]
+    if not words:
+        return False
+    return any(w in clean_dom for w in words)
 
 def fallback_pitch(name: str, city: str, offer: str, has_site: bool) -> str:
     if not has_site:
@@ -313,34 +334,43 @@ def fetch_serper_places(serper_key: str, query_text: str) -> tuple[list, str | N
     except requests.RequestException as exc:
         return [], f"Serper Places API error: {exc}"
 
-def search_missing_phone(serper_key: str, title: str, city: str) -> str:
-    """Backup organic search ONLY for phone number (never marks random web pages as business website)."""
+def search_missing_info(serper_key: str, title: str, city: str) -> tuple[str, str]:
+    """Backup search for BOTH phone number and brand-matched official website."""
     try:
         resp = requests.post(
             "https://google.serper.dev/search",
             headers={"X-API-KEY": serper_key.strip(), "Content-Type": "application/json"},
-            json={"q": f'"{title}" {city} Sindh phone OR contact OR whatsapp', "gl": "pk", "hl": "en", "num": 5},
+            json={"q": f"{title} {city} contact website", "gl": "pk", "hl": "en", "num": 5},
             timeout=15,
         )
         if resp.status_code != 200:
-            return "Not Listed"
+            return "Not Listed", ""
         data = resp.json()
+        found_phone = "Not Listed"
+        found_domain = ""
 
         kg = data.get("knowledgeGraph") or {}
         if kg.get("phoneNumber"):
-            p = clean_pk_phone(kg["phoneNumber"])
-            if p != "Not Listed":
-                return p
+            found_phone = clean_pk_phone(kg["phoneNumber"])
+        if kg.get("website"):
+            d = extract_clean_domain(kg["website"])
+            if d:
+                found_domain = d
 
         for item in data.get("organic", []):
             snippet = f"{item.get('title', '')} {item.get('snippet', '')}"
-            p = find_phone_in_text(snippet)
-            if p != "Not Listed":
-                return p
+            if found_phone == "Not Listed":
+                p = find_phone_in_text(snippet)
+                if p != "Not Listed":
+                    found_phone = p
+            if not found_domain:
+                d = extract_clean_domain(item.get("link", ""))
+                if d and domain_matches_brand(d, title):
+                    found_domain = d
 
-        return "Not Listed"
+        return found_phone, found_domain
     except Exception:
-        return "Not Listed"
+        return "Not Listed", ""
 
 def default_seed_leads() -> list[dict]:
     return [
@@ -391,7 +421,7 @@ total_count = len(all_leads)
 hot_count = sum(1 for x in all_leads if "No Website" in x["gap"])
 demos_count = sum(1 for x in all_leads if x["status"] == "Demo Booked")
 won_count = sum(1 for x in all_leads if x["status"] == "Closed / Won")
-mode_text = "🟢 Live API + Strict Site Check" if st.session_state.serper_key_val.strip() else "🟡 Sample CRM Mode (Open API Setup Below)"
+mode_text = "🟢 Live API + Brand Enrichment" if st.session_state.serper_key_val.strip() else "🟡 Sample CRM Mode (Open API Setup Below)"
 
 # ---------------- HERO BANNER + 5 KPI CARDS ----------------
 st.markdown(f"""
@@ -405,7 +435,7 @@ st.markdown(f"""
                         <h1 class="hero-title">Nexora Leads</h1>
                         <span class="hero-pill">NEXORA SUITE — SINDH B2B OUTREACH</span>
                     </div>
-                    <p class="hero-sub">20 Sindh Cities • Google Maps + Strict Website Check + Gemini AI Outreach</p>
+                    <p class="hero-sub">20 Sindh Cities • Google Maps + Search Enrichment + Gemini AI Outreach</p>
                 </div>
             </div>
             <span class="mode-badge">{mode_text}</span>
@@ -474,7 +504,7 @@ with st.expander("🔑 API Keys, Scraper Target & 25/Day WhatsApp Counter (Main 
     scrape_city = t1.selectbox("Scrape Target City", SINDH_CITIES, index=0)
     scrape_keyword = t2.text_input("Google Maps Search Keyword", value="restaurants", placeholder="e.g. restaurants, clinics, pharmacies")
     scrape_cat_label = t3.text_input("Lead Category Label", value="Restaurant")
-    auto_phone_lookup = t4.checkbox("Auto-lookup missing phone", value=True)
+    auto_enrich = t4.checkbox("Auto-enrich missing phone/site", value=True)
 
 # ---------------- FILTER & ACTION CONTROLS ----------------
 f1, f2, f3, f4 = st.columns([2, 1.5, 1.5, 1.4])
@@ -510,12 +540,12 @@ with a3:
         use_container_width=True,
     )
 
-# ---------------- RUN SERPER SCRAPER ----------------
+# ---------------- RUN SERPER SCRAPER + BRAND ENRICHMENT ----------------
 if run_scrape:
     if not st.session_state.serper_key_val.strip():
         st.warning("Upar **API Keys, Scraper Target & 25/Day WhatsApp Counter** section mein apni **Serper.dev API Key** daalein.")
     else:
-        with st.spinner(f"{scrape_city} se '{scrape_keyword}' leads fetch ho rahi hain..."):
+        with st.spinner(f"{scrape_city} se '{scrape_keyword}' leads aur brand info fetch ho rahi hai..."):
             places, err = fetch_serper_places(st.session_state.serper_key_val, f"{scrape_keyword} in {scrape_city}, Sindh, Pakistan")
         if err:
             st.error(err)
@@ -523,6 +553,13 @@ if run_scrape:
             st.info("Koi naye results nahi mile. Keyword ya city change karke try karein.")
         else:
             existing_names = {x["name"].strip().lower() for x in st.session_state.leads}
+            known_brand_domains: dict[str, str] = {}
+            for item in st.session_state.leads:
+                if item.get("domain"):
+                    words = [w for w in re.findall(r"[a-z0-9]+", item["name"].lower()) if w not in STOP_WORDS and len(w) >= 2]
+                    for w in words:
+                        known_brand_domains.setdefault(w, item["domain"])
+
             added = 0
             for p in places:
                 title = (p.get("title") or "").strip()
@@ -533,10 +570,23 @@ if run_scrape:
                 phone = clean_pk_phone(raw_phone)
                 if phone == "Not Listed":
                     phone = find_phone_in_text(f"{p.get('address', '')} {p.get('snippet', '')}")
-                if auto_phone_lookup and phone == "Not Listed":
-                    phone = search_missing_phone(st.session_state.serper_key_val, title, scrape_city)
 
                 clean_domain = extract_clean_domain(p.get("website", ""))
+
+                if auto_enrich and (phone == "Not Listed" or not clean_domain):
+                    extra_phone, extra_domain = search_missing_info(st.session_state.serper_key_val, title, scrape_city)
+                    if phone == "Not Listed" and extra_phone != "Not Listed":
+                        phone = extra_phone
+                    if not clean_domain and extra_domain:
+                        clean_domain = extra_domain
+
+                if not clean_domain:
+                    words = [w for w in re.findall(r"[a-z0-9]+", title.lower()) if w not in STOP_WORDS and len(w) >= 2]
+                    for w in words:
+                        if w in known_brand_domains:
+                            clean_domain = known_brand_domains[w]
+                            break
+
                 has_site = bool(clean_domain)
                 gap_label = "🌐 Has Website" if has_site else "🔥 No Website"
                 pitch = fallback_pitch(title, scrape_city, selected_offer, has_site)
@@ -555,6 +605,10 @@ if run_scrape:
                 })
                 st.session_state.next_id += 1
                 existing_names.add(title.lower())
+                if clean_domain:
+                    for w in re.findall(r"[a-z0-9]+", title.lower()):
+                        if w not in STOP_WORDS and len(w) >= 2:
+                            known_brand_domains.setdefault(w, clean_domain)
                 added += 1
 
             st.success(f"{added} leads ({scrape_city}) add ho gayi hain.")
