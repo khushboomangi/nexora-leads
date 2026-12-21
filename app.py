@@ -156,7 +156,6 @@ CATEGORY_CONFIG = {
 
 CATEGORIES = list(CATEGORY_CONFIG.keys())
 STATUS_OPTIONS = ["New", "Pitch Sent", "Replied", "Demo Booked", "Closed / Won", "Not Interested"]
-GAP_OPTIONS = ["🔥 No Website", "🌐 Has Website"]
 
 BLOCKED_DOMAINS = (
     "facebook.com", "fb.com", "fb.watch", "instagram.com", "foodpanda.pk",
@@ -572,8 +571,8 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# ---------------- IN-PAGE API & SCRAPER CONTROLS ----------------
-with st.expander("🔑 API Keys, Scraper Target & 25/Day WhatsApp Counter", expanded=not bool(st.session_state.serper_key_val.strip())):
+# ---------------- IN-PAGE API & ADVANCED SCRAPER SETTINGS (NO DUPLICATES) ----------------
+with st.expander("🔑 API Keys, Keyword & 25/Day WhatsApp Counter", expanded=not bool(st.session_state.serper_key_val.strip())):
     k1, k2, k3, k4 = st.columns([2, 2, 1, 1])
     st.session_state.serper_key_val = k1.text_input("Serper.dev API Key", value=st.session_state.serper_key_val, type="password")
     st.session_state.gemini_key_val = k2.text_input("Gemini API Key (Optional)", value=st.session_state.gemini_key_val, type="password")
@@ -588,17 +587,17 @@ with st.expander("🔑 API Keys, Scraper Target & 25/Day WhatsApp Counter", expa
             set_wa_today(0)
             st.rerun()
 
-    t1, t2, t3, t4 = st.columns([1.3, 1.4, 2, 1.3])
-    scrape_city = t1.selectbox("Scrape Target City", SINDH_CITIES, index=0)
-    scrape_cat = t2.selectbox("Target Category", CATEGORIES, index=0)
-    default_kw = CATEGORY_CONFIG[scrape_cat]["keyword"]
-    scrape_keyword = t3.text_input("Search Keyword (customize if needed)", value=default_kw)
-    auto_enrich = t4.checkbox("Deep lookup (Phone + Site)", value=True)
+    t1, t2 = st.columns([3, 1.3])
+    custom_keyword = t1.text_input(
+        "Custom Scrape Keyword (optional — blank rakhein to Category ka default keyword use hoga)",
+        placeholder="e.g. restaurants, bakery cafe, private clinics, pharmacy medical store",
+    )
+    auto_enrich = t2.checkbox("Deep lookup (Phone + Site)", value=True)
 
-# ---------------- FILTER & ACTION CONTROLS ----------------
+# ---------------- SINGLE SOURCE FILTER & SCRAPE CONTROLS ----------------
 f1, f2, f3, f4, f5 = st.columns([1.5, 1.3, 1.3, 1.2, 1.2])
 with f1:
-    cat_filter = st.selectbox("Category Filter", ["All Categories"] + CATEGORIES)
+    cat_filter = st.selectbox("Category", ["All Categories"] + CATEGORIES)
 with f2:
     city_filter = st.selectbox("Sindh City", ["All 20 Cities"] + SINDH_CITIES)
 with f3:
@@ -610,7 +609,7 @@ with f5:
 
 s1, s2, a1, a2, a3 = st.columns([2.6, 1.2, 1.7, 1.2, 1.1])
 with s1:
-    search_q = st.text_input("Search Business, City, Phone, Domain or Note", placeholder="Clear to see all leads...")
+    search_q = st.text_input("Search Business, City, Phone, Domain or Note", value="", placeholder="Clear to see all leads...")
 with s2:
     st.write("")
     only_valid_phone = st.checkbox("Has Phone Only", value=False)
@@ -631,19 +630,23 @@ with a3:
         use_container_width=True,
     )
 
+target_category = cat_filter if cat_filter != "All Categories" else "Restaurant"
+target_city = city_filter if city_filter != "All 20 Cities" else "Nawabshah"
+scrape_keyword = custom_keyword.strip() or CATEGORY_CONFIG[target_category]["keyword"]
+
 # ---------------- RUN SERPER SCRAPER ----------------
 if run_scrape:
     if not st.session_state.serper_key_val.strip():
         st.warning("Upar **API Keys** section mein apni **Serper.dev API Key** daalein.")
     else:
-        q_str = f"{scrape_keyword.strip()} in {scrape_city}, Sindh, Pakistan"
-        with st.spinner(f"{scrape_city} mein '{scrape_cat}' ({scrape_keyword}) scan ho raha hai..."):
+        q_str = f"{scrape_keyword} in {target_city}, Sindh, Pakistan"
+        with st.spinner(f"{target_city} mein '{target_category}' ({scrape_keyword}) scan ho raha hai..."):
             places, err = fetch_serper_places(st.session_state.serper_key_val, q_str)
 
         if err:
             st.error(err)
         elif not places:
-            st.info("Koi naye results nahi mile. Keyword ya city change karke try karein.")
+            st.info("Koi naye results nahi mile. Keyword, city ya category change karke try karein.")
         else:
             existing_names = {x["name"].strip().lower() for x in all_leads}
             added = 0
@@ -662,7 +665,7 @@ if run_scrape:
                     clean_domain = ""
 
                 if auto_enrich and (phone == "Not Listed" or not is_whatsapp_mobile(phone) or not clean_domain):
-                    extra_phone, extra_domain = enrich_business_info(st.session_state.serper_key_val, title, scrape_city)
+                    extra_phone, extra_domain = enrich_business_info(st.session_state.serper_key_val, title, target_city)
                     if is_whatsapp_mobile(extra_phone) or (phone == "Not Listed" and extra_phone != "Not Listed"):
                         phone = extra_phone
                     if not clean_domain and extra_domain:
@@ -672,18 +675,18 @@ if run_scrape:
                 gap_label = "🌐 Has Website" if has_site else "🔥 No Website"
                 rating = p.get("rating")
                 reviews = p.get("ratingCount") or p.get("reviews")
-                maps_url = build_maps_url(title, scrape_city, p)
+                maps_url = build_maps_url(title, target_city, p)
 
                 insert_lead({
                     "name": title,
-                    "city": scrape_city,
-                    "category": scrape_cat,
+                    "city": target_city,
+                    "category": target_category,
                     "phone": phone,
                     "domain": clean_domain,
                     "gap": gap_label,
                     "status": "New",
                     "note": "Maps + Search verified" if auto_enrich else "Maps listing",
-                    "pitch": fallback_pitch(title, scrape_city, scrape_cat, has_site),
+                    "pitch": fallback_pitch(title, target_city, target_category, has_site),
                     "rating": float(rating) if rating is not None else None,
                     "reviews": int(reviews) if reviews is not None else None,
                     "maps_url": maps_url,
@@ -693,7 +696,7 @@ if run_scrape:
                 added += 1
 
             sync_branch_domains_db()
-            st.success(f"{added} nayi {scrape_cat} leads ({scrape_city}) SQLite DB mein save ho gayi hain!")
+            st.success(f"{added} nayi {target_category} leads ({target_city}) SQLite DB mein save ho gayi hain!")
             st.rerun()
 
 # ---------------- MANUAL LEAD FORM ----------------
@@ -702,8 +705,8 @@ if show_manual:
         st.markdown("**➕ Nayi Manual Lead Add Karein**")
         mc1, mc2, mc3, mc4, mc5 = st.columns([2, 1.2, 1.3, 1.3, 1.2])
         m_name = mc1.text_input("Business Name", placeholder="e.g. Black & Brown Bakery")
-        m_city = mc2.selectbox("City", SINDH_CITIES)
-        m_cat = mc3.selectbox("Category", CATEGORIES)
+        m_city = mc2.selectbox("City", SINDH_CITIES, index=SINDH_CITIES.index(target_city))
+        m_cat = mc3.selectbox("Category", CATEGORIES, index=CATEGORIES.index(target_category))
         m_phone = mc4.text_input("Phone (03... or landline)", placeholder="03122666212")
         m_dom = mc5.text_input("Website (Optional)", placeholder="e.g. piatto.com.pk")
         m_note = st.text_input("Follow-up Note", placeholder="e.g. Owner se sham 5 baje baat karni hai")
@@ -758,7 +761,7 @@ for lead in all_leads:
     filtered_leads.append(lead)
 
 # ---------------- ACTIVE OFFER STRIP ----------------
-active_cfg = CATEGORY_CONFIG.get(cat_filter, CATEGORY_CONFIG[scrape_cat])
+active_cfg = CATEGORY_CONFIG[target_category]
 st.markdown(f"""
 <div class="offer-strip">
     <div><strong>Active Pitch Focus ({active_cfg['offer']}):</strong> {active_cfg['desc']}</div>
