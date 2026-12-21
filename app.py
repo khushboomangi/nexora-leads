@@ -8,105 +8,94 @@ import requests
 import streamlit as st
 from google import genai
 
-st.set_page_config(page_title="Nexora Leads — Nexora Suite", page_icon="💜", layout="wide")
+st.set_page_config(page_title="Nexora Leads — Split Inbox CRM", page_icon="💜", layout="wide")
 
 DB_PATH = "nexora_leads.db"
+DAILY_LIMIT = 25
 
-# ---------------- CUSTOM CSS (NEXORA #4E004B CRM THEME, NO SIDEBAR) ----------------
+# ---------------- CUSTOM CSS (NO SIDEBAR, SPLIT-VIEW SAAS CRM) ----------------
 st.markdown("""
 <style>
     [data-testid="stSidebar"] { display: none; }
     [data-testid="collapsedControl"] { display: none; }
     .block-container {
-        padding-top: 1.1rem;
+        padding-top: 1rem;
         padding-bottom: 2rem;
-        max-width: 1420px;
+        max-width: 1440px;
     }
-    .nexora-hero {
-        background: linear-gradient(135deg, #240022 0%, #4E004B 52%, #750071 100%);
-        border-radius: 20px;
-        padding: 22px 26px;
+    .nexora-topbar {
+        background: linear-gradient(135deg, #240022 0%, #4E004B 55%, #750071 100%);
+        border-radius: 18px;
+        padding: 18px 24px;
         color: #FFFFFF;
-        margin-bottom: 16px;
-        box-shadow: 0 12px 30px rgba(78, 0, 75, 0.25);
-    }
-    .hero-top {
+        margin-bottom: 14px;
+        box-shadow: 0 12px 28px rgba(78, 0, 75, 0.22);
         display: flex;
         justify-content: space-between;
-        align-items: flex-start;
+        align-items: center;
         flex-wrap: wrap;
         gap: 14px;
-        margin-bottom: 16px;
     }
-    .hero-title-row { display: flex; align-items: center; gap: 12px; }
-    .hero-icon {
-        width: 44px; height: 44px; border-radius: 12px;
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.25);
+    .brand-row { display: flex; align-items: center; gap: 12px; }
+    .brand-box {
+        width: 42px; height: 42px; border-radius: 12px;
+        background: rgba(255,255,255,0.16);
+        border: 1px solid rgba(255,255,255,0.28);
         display: flex; align-items: center; justify-content: center;
-        font-size: 22px;
+        font-size: 20px;
     }
-    .hero-title { font-size: 1.7rem; font-weight: 800; margin: 0; line-height: 1.15; }
-    .hero-pill {
-        background: rgba(255, 255, 255, 0.16);
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        padding: 4px 10px; border-radius: 999px;
-        font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;
+    .brand-title { font-size: 1.55rem; font-weight: 800; margin: 0; line-height: 1.1; }
+    .brand-sub { font-size: 0.84rem; opacity: 0.88; margin-top: 3px; }
+    .stat-strip {
+        display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
     }
-    .hero-sub { margin: 4px 0 6px 0; font-size: 0.88rem; opacity: 0.9; }
-    .mode-badge {
-        display: inline-block;
-        background: rgba(16, 185, 129, 0.18);
-        border: 1px solid rgba(52, 211, 153, 0.5);
-        color: #A7F3D0; padding: 3px 10px; border-radius: 999px;
-        font-size: 0.75rem; font-weight: 700;
+    .stat-pill {
+        background: rgba(255,255,255,0.13);
+        border: 1px solid rgba(255,255,255,0.24);
+        border-radius: 999px;
+        padding: 6px 13px;
+        font-size: 0.78rem;
+        font-weight: 700;
     }
-    .kpi-grid {
-        display: grid;
-        grid-template-columns: repeat(5, minmax(145px, 1fr));
-        gap: 12px;
+    .pane-card {
+        background: #FFFFFF;
+        border: 1px solid #EAD7E9;
+        border-radius: 16px;
+        padding: 16px;
+        box-shadow: 0 4px 16px rgba(78, 0, 75, 0.05);
     }
-    .kpi-glass {
-        background: rgba(255, 255, 255, 0.09);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        border-radius: 14px; padding: 13px 15px;
-    }
-    .kpi-top {
-        display: flex; justify-content: space-between;
-        font-size: 0.78rem; opacity: 0.9; margin-bottom: 5px; font-weight: 600;
-    }
-    .kpi-num { font-size: 1.65rem; font-weight: 800; line-height: 1.1; margin-bottom: 3px; }
-    .kpi-foot { font-size: 0.73rem; opacity: 0.8; }
-    .offer-strip {
-        background: #FAF5FA; border: 1px solid #E6CCE5; border-radius: 12px;
-        padding: 10px 16px; margin: 8px 0 12px 0;
-        display: flex; justify-content: space-between; align-items: center;
-        flex-wrap: wrap; gap: 8px; font-size: 0.88rem; color: #3D183B;
-    }
-    .table-head {
-        background: #3B0038; color: #FFFFFF;
-        padding: 11px 14px; border-radius: 12px 12px 0 0;
-        font-size: 0.73rem; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+    .detail-header {
+        background: #FAF4FA;
+        border: 1px solid #E6CCE5;
+        border-radius: 14px;
+        padding: 14px 18px;
+        margin-bottom: 14px;
     }
     .badge-cat {
-        background: #F3E5F2; color: #4E004B; padding: 3px 9px;
+        background: #F3E5F2; color: #4E004B; padding: 3px 10px;
         border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-block;
-    }
-    .badge-phone {
-        background: #F5F3FF; color: #4C1D95; border: 1px solid #DDD6FE;
-        padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-block;
-    }
-    .badge-landline {
-        background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1;
-        padding: 3px 8px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; display: inline-block;
     }
     .badge-hot {
         background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;
-        padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-block;
+        padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-block;
     }
     .badge-web {
         background: #E0F2FE; color: #075985; border: 1px solid #BAE6FD;
-        padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-block;
+        padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-block;
+    }
+    .kanban-col {
+        background: #FAF5FA;
+        border: 1px solid #E6CCE5;
+        border-radius: 14px;
+        padding: 12px;
+        min-height: 260px;
+    }
+    .kanban-card {
+        background: #FFFFFF;
+        border: 1px solid #EAD7E9;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
     }
     .stButton>button {
         background: linear-gradient(135deg, #4E004B 0%, #6E006A 100%);
@@ -117,8 +106,8 @@ st.markdown("""
         color: #FFFFFF;
     }
     .nexora-footer {
-        margin-top: 24px; padding: 14px; border-top: 1px solid #E6CCE5;
-        text-align: center; color: #5C3A5A; font-size: 0.84rem;
+        margin-top: 22px; padding: 12px; border-top: 1px solid #E6CCE5;
+        text-align: center; color: #5C3A5A; font-size: 0.82rem;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -174,118 +163,7 @@ STOP_WORDS = {
     "zero", "point", "vip", "road", "main", "branch", "the", "and", "of", "by", "new"
 }
 
-DAILY_LIMIT = 25
-
-# ---------------- SQLITE DATABASE HELPERS ----------------
-def get_conn():
-    return sqlite3.connect(DB_PATH, check_same_thread=False)
-
-def init_db():
-    with get_conn() as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS leads (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                city TEXT NOT NULL,
-                category TEXT NOT NULL,
-                phone TEXT DEFAULT 'Not Listed',
-                domain TEXT DEFAULT '',
-                gap TEXT DEFAULT '🔥 No Website',
-                status TEXT DEFAULT 'New',
-                note TEXT DEFAULT '',
-                pitch TEXT DEFAULT '',
-                rating REAL,
-                reviews INTEGER,
-                maps_url TEXT DEFAULT '',
-                follow_up TEXT DEFAULT ''
-            )
-        """)
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS meta (
-                key TEXT PRIMARY KEY,
-                val TEXT
-            )
-        """)
-        count = conn.execute("SELECT COUNT(*) FROM leads").fetchone()[0]
-        if count == 0:
-            seed_rows = [
-                (
-                    "Mohsin Medicare Center Nawabshah", "Nawabshah", "Clinic",
-                    "923173611146", "", "🔥 No Website", "New", "Seed lead",
-                    fallback_pitch("Mohsin Medicare Center", "Nawabshah", "Clinic", False),
-                    4.4, 85, "https://www.google.com/maps/search/?api=1&query=Mohsin+Medicare+Center+Nawabshah", ""
-                ),
-                (
-                    "Zaiqa Biryani & BBQ House", "Nawabshah", "Restaurant",
-                    "923013815237", "", "🔥 No Website", "Pitch Sent", "Sakrand Road branch",
-                    fallback_pitch("Zaiqa Biryani & BBQ House", "Nawabshah", "Restaurant", False),
-                    4.2, 64, "https://www.google.com/maps/search/?api=1&query=Zaiqa+Biryani+Nawabshah", str(date.today())
-                ),
-            ]
-            conn.executemany("""
-                INSERT INTO leads (name, city, category, phone, domain, gap, status, note, pitch, rating, reviews, maps_url, follow_up)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, seed_rows)
-        conn.commit()
-
-def get_meta(key: str, default: str = "") -> str:
-    with get_conn() as conn:
-        row = conn.execute("SELECT val FROM meta WHERE key = ?", (key,)).fetchone()
-        return row[0] if row else default
-
-def set_meta(key: str, val: str):
-    with get_conn() as conn:
-        conn.execute("INSERT OR REPLACE INTO meta (key, val) VALUES (?, ?)", (key, str(val)))
-        conn.commit()
-
-def get_wa_today() -> int:
-    today_s = str(date.today())
-    if get_meta("wa_date") != today_s:
-        set_meta("wa_date", today_s)
-        set_meta("wa_sent_today", "0")
-        return 0
-    try:
-        return int(get_meta("wa_sent_today", "0"))
-    except ValueError:
-        return 0
-
-def set_wa_today(count: int):
-    set_meta("wa_date", str(date.today()))
-    set_meta("wa_sent_today", str(max(0, count)))
-
-def fetch_all_leads() -> list[dict]:
-    with get_conn() as conn:
-        conn.row_factory = sqlite3.Row
-        rows = conn.execute("SELECT * FROM leads ORDER BY id DESC").fetchall()
-        return [dict(r) for r in rows]
-
-def insert_lead(row: dict):
-    with get_conn() as conn:
-        conn.execute("""
-            INSERT INTO leads (name, city, category, phone, domain, gap, status, note, pitch, rating, reviews, maps_url, follow_up)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            row["name"], row["city"], row["category"], row.get("phone", "Not Listed"),
-            row.get("domain", ""), row.get("gap", "🔥 No Website"), row.get("status", "New"),
-            row.get("note", ""), row.get("pitch", ""), row.get("rating"), row.get("reviews"),
-            row.get("maps_url", ""), row.get("follow_up", "")
-        ))
-        conn.commit()
-
-def update_lead_field(lead_id: int, field: str, value):
-    allowed = {"phone", "domain", "gap", "status", "note", "pitch", "follow_up", "category"}
-    if field not in allowed:
-        return
-    with get_conn() as conn:
-        conn.execute(f"UPDATE leads SET {field} = ? WHERE id = ?", (value, lead_id))
-        conn.commit()
-
-def clear_all_leads():
-    with get_conn() as conn:
-        conn.execute("DELETE FROM leads")
-        conn.commit()
-
-# ---------------- HELPER FUNCTIONS ----------------
+# ---------------- HELPERS ----------------
 def get_secret(name: str) -> str:
     try:
         return str(st.secrets.get(name, "")).strip()
@@ -403,6 +281,127 @@ def generate_ai_pitch(gemini_key: str, name: str, city: str, category: str, gap:
     except Exception:
         return fallback_pitch(name, city, category, has_site)
 
+def build_maps_url(title: str, city: str, raw_place: dict | None = None) -> str:
+    if raw_place and raw_place.get("cid"):
+        return f"https://www.google.com/maps?cid={raw_place['cid']}"
+    return f"https://www.google.com/maps/search/?api=1&query={quote(f'{title} {city}')}"
+
+def parse_date_safe(date_str: str):
+    if not date_str:
+        return None
+    try:
+        return datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+# ---------------- SQLITE DATABASE ----------------
+def get_conn():
+    return sqlite3.connect(DB_PATH, check_same_thread=False)
+
+def init_db():
+    with get_conn() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS leads (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                city TEXT NOT NULL,
+                category TEXT NOT NULL,
+                phone TEXT DEFAULT 'Not Listed',
+                domain TEXT DEFAULT '',
+                gap TEXT DEFAULT '🔥 No Website',
+                status TEXT DEFAULT 'New',
+                note TEXT DEFAULT '',
+                pitch TEXT DEFAULT '',
+                rating REAL,
+                reviews INTEGER,
+                maps_url TEXT DEFAULT '',
+                follow_up TEXT DEFAULT ''
+            )
+        """)
+        conn.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, val TEXT)")
+        if conn.execute("SELECT COUNT(*) FROM leads").fetchone()[0] == 0:
+            seed_rows = [
+                (
+                    "Mohsin Medicare Center Nawabshah", "Nawabshah", "Clinic",
+                    "923173611146", "", "🔥 No Website", "New", "Seed lead",
+                    fallback_pitch("Mohsin Medicare Center", "Nawabshah", "Clinic", False),
+                    4.4, 85, build_maps_url("Mohsin Medicare Center", "Nawabshah"), ""
+                ),
+                (
+                    "Zaiqa Biryani & BBQ House", "Nawabshah", "Restaurant",
+                    "923013815237", "", "🔥 No Website", "Pitch Sent", "Sakrand Road branch",
+                    fallback_pitch("Zaiqa Biryani & BBQ House", "Nawabshah", "Restaurant", False),
+                    4.2, 64, build_maps_url("Zaiqa Biryani & BBQ House", "Nawabshah"), str(date.today())
+                ),
+            ]
+            conn.executemany("""
+                INSERT INTO leads (name, city, category, phone, domain, gap, status, note, pitch, rating, reviews, maps_url, follow_up)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, seed_rows)
+        conn.commit()
+
+def get_meta(key: str, default: str = "") -> str:
+    with get_conn() as conn:
+        row = conn.execute("SELECT val FROM meta WHERE key = ?", (key,)).fetchone()
+        return row[0] if row else default
+
+def set_meta(key: str, val: str):
+    with get_conn() as conn:
+        conn.execute("INSERT OR REPLACE INTO meta (key, val) VALUES (?, ?)", (key, str(val)))
+        conn.commit()
+
+def get_wa_today() -> int:
+    today_s = str(date.today())
+    if get_meta("wa_date") != today_s:
+        set_meta("wa_date", today_s)
+        set_meta("wa_sent_today", "0")
+        return 0
+    try:
+        return int(get_meta("wa_sent_today", "0"))
+    except ValueError:
+        return 0
+
+def set_wa_today(count: int):
+    set_meta("wa_date", str(date.today()))
+    set_meta("wa_sent_today", str(max(0, count)))
+
+def fetch_all_leads() -> list[dict]:
+    with get_conn() as conn:
+        conn.row_factory = sqlite3.Row
+        return [dict(r) for r in conn.execute("SELECT * FROM leads ORDER BY id DESC").fetchall()]
+
+def insert_lead(row: dict):
+    with get_conn() as conn:
+        conn.execute("""
+            INSERT INTO leads (name, city, category, phone, domain, gap, status, note, pitch, rating, reviews, maps_url, follow_up)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            row["name"], row["city"], row["category"], row.get("phone", "Not Listed"),
+            row.get("domain", ""), row.get("gap", "🔥 No Website"), row.get("status", "New"),
+            row.get("note", ""), row.get("pitch", ""), row.get("rating"), row.get("reviews"),
+            row.get("maps_url", ""), row.get("follow_up", "")
+        ))
+        conn.commit()
+
+def update_lead_field(lead_id: int, field: str, value):
+    allowed = {"phone", "domain", "gap", "status", "note", "pitch", "follow_up", "category"}
+    if field not in allowed:
+        return
+    with get_conn() as conn:
+        conn.execute(f"UPDATE leads SET {field} = ? WHERE id = ?", (value, lead_id))
+        conn.commit()
+
+def delete_lead(lead_id: int):
+    with get_conn() as conn:
+        conn.execute("DELETE FROM leads WHERE id = ?", (lead_id,))
+        conn.commit()
+
+def clear_all_leads():
+    with get_conn() as conn:
+        conn.execute("DELETE FROM leads")
+        conn.commit()
+
+# ---------------- SERPER SCRAPER ----------------
 def fetch_serper_places(serper_key: str, query_text: str) -> tuple[list, str | None]:
     try:
         resp = requests.post(
@@ -439,7 +438,6 @@ def enrich_business_info(serper_key: str, title: str, city: str) -> tuple[str, s
                 d = extract_clean_domain(kg["website"])
                 if d and domain_matches_brand(d, title):
                     found_domain = d
-
             for item in data.get("organic", []):
                 snippet = f"{item.get('title', '')} {item.get('snippet', '')}"
                 if found_phone == "Not Listed" or not is_whatsapp_mobile(found_phone):
@@ -450,7 +448,6 @@ def enrich_business_info(serper_key: str, title: str, city: str) -> tuple[str, s
                     d = extract_clean_domain(item.get("link", ""))
                     if d and domain_matches_brand(d, title):
                         found_domain = d
-
         if not found_domain:
             resp2 = requests.post(
                 "https://google.serper.dev/search",
@@ -483,28 +480,10 @@ def sync_branch_domains_db():
                     update_lead_field(item["id"], "gap", "🌐 Has Website")
                     break
 
-def build_maps_url(title: str, city: str, raw_place: dict | None = None) -> str:
-    if raw_place and raw_place.get("website") and "google.com/maps" in str(raw_place.get("website")):
-        return str(raw_place["website"])
-    if raw_place and raw_place.get("cid"):
-        return f"https://www.google.com/maps?cid={raw_place['cid']}"
-    return f"https://www.google.com/maps/search/?api=1&query={quote(f'{title} {city}')}"
-
-def parse_date_safe(date_str: str):
-    if not date_str:
-        return None
-    try:
-        return datetime.strptime(date_str, "%Y-%m-%d").date()
-    except ValueError:
-        return None
-
-# ---------------- INIT DB & SESSION STATE ----------------
+# ---------------- INIT ----------------
 init_db()
-
-if "active_pitch_id" not in st.session_state:
-    st.session_state.active_pitch_id = None
-if "edit_domain_id" not in st.session_state:
-    st.session_state.edit_domain_id = None
+if "selected_lead_id" not in st.session_state:
+    st.session_state.selected_lead_id = None
 if "serper_key_val" not in st.session_state:
     st.session_state.serper_key_val = get_secret("SERPER_API_KEY")
 if "gemini_key_val" not in st.session_state:
@@ -513,72 +492,180 @@ if "gemini_key_val" not in st.session_state:
 all_leads = fetch_all_leads()
 wa_sent_today = get_wa_today()
 today_str = str(date.today())
-
-total_count = len(all_leads)
 hot_count = sum(1 for x in all_leads if "No Website" in x["gap"])
 due_today_count = sum(1 for x in all_leads if x.get("follow_up") == today_str)
 won_count = sum(1 for x in all_leads if x["status"] == "Closed / Won")
-mode_text = "🟢 SQLite Saved + Live API" if st.session_state.serper_key_val.strip() else "🟡 SQLite Saved (Add API Key Below)"
 
-# ---------------- HERO BANNER + 5 KPI CARDS ----------------
+# ---------------- TOP HEADER & DAILY PROGRESS ----------------
 st.markdown(f"""
-<div class="nexora-hero">
-    <div class="hero-top">
+<div class="nexora-topbar">
+    <div class="brand-row">
+        <div class="brand-box">💜</div>
         <div>
-            <div class="hero-title-row">
-                <div class="hero-icon">💬</div>
-                <div>
-                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                        <h1 class="hero-title">Nexora Leads</h1>
-                        <span class="hero-pill">NEXORA SUITE — SINDH B2B CRM</span>
-                    </div>
-                    <p class="hero-sub">Restaurants • Bakeries &amp; Cafes • Clinics • Pharmacies (Permanent SQLite DB)</p>
-                </div>
-            </div>
-            <span class="mode-badge">{mode_text}</span>
-        </div>
-        <div style="text-align:right;">
-            <span class="hero-pill">🛡️ WhatsApp: {wa_sent_today}/{DAILY_LIMIT} today</span>
+            <h1 class="brand-title">Nexora Leads</h1>
+            <div class="brand-sub">Split-View B2B Outreach CRM • 20 Sindh Cities • SQLite Persistent</div>
         </div>
     </div>
-    <div class="kpi-grid">
-        <div class="kpi-glass">
-            <div class="kpi-top"><span>Total Leads</span><span>🗄️</span></div>
-            <div class="kpi-num">{total_count}</div>
-            <div class="kpi-foot">Saved in SQLite DB</div>
-        </div>
-        <div class="kpi-glass">
-            <div class="kpi-top"><span>Hot Leads</span><span>🔥</span></div>
-            <div class="kpi-num" style="color:#FDE68A;">{hot_count}</div>
-            <div class="kpi-foot">No Website (Priority)</div>
-        </div>
-        <div class="kpi-glass">
-            <div class="kpi-top"><span>Due Today</span><span>📅</span></div>
-            <div class="kpi-num">{due_today_count}</div>
-            <div class="kpi-foot">Follow-ups scheduled</div>
-        </div>
-        <div class="kpi-glass">
-            <div class="kpi-top"><span>WhatsApp Sent</span><span>📲</span></div>
-            <div class="kpi-num">{wa_sent_today}</div>
-            <div class="kpi-foot">Safe cap: 25/day</div>
-        </div>
-        <div class="kpi-glass">
-            <div class="kpi-top"><span>Closed / Won</span><span>🏆</span></div>
-            <div class="kpi-num">{won_count}</div>
-            <div class="kpi-foot">Converted B2B clients</div>
-        </div>
+    <div class="stat-strip">
+        <span class="stat-pill">🗄️ {len(all_leads)} Leads</span>
+        <span class="stat-pill">🔥 {hot_count} Hot</span>
+        <span class="stat-pill">📅 {due_today_count} Due Today</span>
+        <span class="stat-pill">🏆 {won_count} Won</span>
+        <span class="stat-pill">🛡️ WA {wa_sent_today}/{DAILY_LIMIT}</span>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-# ---------------- IN-PAGE API & ADVANCED SCRAPER SETTINGS (NO DUPLICATES) ----------------
-with st.expander("🔑 API Keys, Keyword & 25/Day WhatsApp Counter", expanded=not bool(st.session_state.serper_key_val.strip())):
-    k1, k2, k3, k4 = st.columns([2, 2, 1, 1])
+st.progress(min(wa_sent_today / DAILY_LIMIT, 1.0), text=f"Daily WhatsApp Safety Quota: {wa_sent_today} / {DAILY_LIMIT} sent today")
+
+# ---------------- 3 TOP-NAV TABS ----------------
+tab_inbox, tab_scraper, tab_pipeline = st.tabs([
+    "📥 Outreach Inbox (Split View)",
+    "🔍 Lead Scraper & Manual Add",
+    "📋 Pipeline (Kanban)",
+])
+
+# ================= TAB 1: SPLIT-VIEW INBOX =================
+with tab_inbox:
+    f1, f2, f3, f4, f5 = st.columns([1.4, 1.3, 1.3, 1.3, 2.2])
+    cat_f = f1.selectbox("Category", ["All Categories"] + CATEGORIES, key="in_cat")
+    city_f = f2.selectbox("City", ["All 20 Cities"] + SINDH_CITIES, key="in_city")
+    gap_f = f3.selectbox("Website", ["All Leads", "🔥 No Website Only", "🌐 Has Website Only"], key="in_gap")
+    due_f = f4.selectbox("Follow-Up", ["All Dates", "📅 Due Today", "⏰ Overdue / Today"], key="in_due")
+    q_f = f5.text_input("Search lead", placeholder="Business name, phone, city...", key="in_q")
+
+    filtered = []
+    ql = q_f.strip().lower()
+    for lead in all_leads:
+        if cat_f != "All Categories" and lead["category"] != cat_f:
+            continue
+        if city_f != "All 20 Cities" and lead["city"] != city_f:
+            continue
+        if gap_f == "🔥 No Website Only" and "No Website" not in lead["gap"]:
+            continue
+        if gap_f == "🌐 Has Website Only" and "Has Website" not in lead["gap"]:
+            continue
+        if due_f == "📅 Due Today" and lead.get("follow_up") != today_str:
+            continue
+        if due_f == "⏰ Overdue / Today":
+            fd = parse_date_safe(lead.get("follow_up", ""))
+            if not fd or fd > date.today():
+                continue
+        if ql:
+            blob = f"{lead['name']} {lead['city']} {lead['category']} {lead['phone']} {lead.get('domain', '')} {lead['note']}".lower()
+            if ql not in blob:
+                continue
+        filtered.append(lead)
+
+    if not filtered:
+        st.info("Is filter ke mutabiq koi lead nahi mili. **Lead Scraper** tab se nayi leads add karein.")
+    else:
+        if st.session_state.selected_lead_id not in {x["id"] for x in filtered}:
+            st.session_state.selected_lead_id = filtered[0]["id"]
+
+        left_col, right_col = st.columns([1.15, 1.85], gap="large")
+
+        with left_col:
+            st.markdown(f"**Leads ({len(filtered)})**")
+            with st.container(height=580, border=True):
+                for lead in filtered:
+                    is_sel = lead["id"] == st.session_state.selected_lead_id
+                    prefix = "🟣 " if is_sel else "▫️ "
+                    badge = "🔥" if "No Website" in lead["gap"] else "🌐"
+                    label = f"{prefix}{lead['name']}  •  {badge} {lead['status']}"
+                    if st.button(label, key=f"sel_{lead['id']}", use_container_width=True):
+                        st.session_state.selected_lead_id = lead["id"]
+                        st.rerun()
+                    st.caption(f"📍 {lead['city']} | {lead['category']} | {lead['phone']}")
+
+        with right_col:
+            lead = next((x for x in filtered if x["id"] == st.session_state.selected_lead_id), filtered[0])
+            rating_txt = f"⭐ {lead['rating']:.1f} ({lead['reviews']})" if lead.get("rating") and lead.get("reviews") else "Unrated"
+            maps_href = lead.get("maps_url") or build_maps_url(lead["name"], lead["city"])
+            gap_badge = "<span class='badge-web'>🌐 Has Website</span>" if "Has Website" in lead["gap"] else "<span class='badge-hot'>🔥 No Website</span>"
+
+            st.markdown(f"""
+            <div class="detail-header">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <h3 style="margin:0; color:#240022;">{lead['name']}</h3>
+                    <div>
+                        <span class="badge-cat">{lead['category']}</span>
+                        {gap_badge}
+                    </div>
+                </div>
+                <div style="margin-top:8px; font-size:0.86rem; color:#5C3A5A;">
+                    📍 {lead['city']}, Sindh &nbsp;•&nbsp; {rating_txt} &nbsp;•&nbsp;
+                    <a href="{maps_href}" target="_blank">Open Google Maps ↗</a>
+                    {f" &nbsp;•&nbsp; 🌐 <strong>{lead['domain']}</strong>" if lead.get("domain") else ""}
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+
+            d1, d2, d3 = st.columns([1.2, 1.2, 1.2])
+            new_st = d1.selectbox("Pipeline Status", STATUS_OPTIONS, index=STATUS_OPTIONS.index(lead["status"]) if lead["status"] in STATUS_OPTIONS else 0, key=f"d_st_{lead['id']}")
+            if new_st != lead["status"]:
+                update_lead_field(lead["id"], "status", new_st)
+                st.rerun()
+
+            cur_dt = parse_date_safe(lead.get("follow_up", ""))
+            new_dt = d2.date_input("Follow-Up Date", value=cur_dt, key=f"d_dt_{lead['id']}")
+            new_dt_str = str(new_dt) if new_dt else ""
+            if new_dt_str != (lead.get("follow_up") or ""):
+                update_lead_field(lead["id"], "follow_up", new_dt_str)
+
+            new_ph_in = d3.text_input("Phone (923...)", value=lead["phone"], key=f"d_ph_{lead['id']}")
+            if new_ph_in != lead["phone"]:
+                update_lead_field(lead["id"], "phone", clean_pk_phone(new_ph_in))
+
+            e1, e2 = st.columns([2.4, 1])
+            new_dom_in = e1.text_input("Website Domain (blank = No Website)", value=lead.get("domain", ""), key=f"d_dom_{lead['id']}")
+            if e2.button("💾 Save Site", key=f"save_dom_{lead['id']}", use_container_width=True):
+                cd = extract_clean_domain(new_dom_in)
+                update_lead_field(lead["id"], "domain", cd)
+                update_lead_field(lead["id"], "gap", "🌐 Has Website" if cd else "🔥 No Website")
+                st.rerun()
+
+            new_note = st.text_input("CRM Note", value=lead["note"], placeholder="Owner name, call timing, objections...", key=f"d_nt_{lead['id']}")
+            if new_note != lead["note"]:
+                update_lead_field(lead["id"], "note", new_note)
+
+            st.markdown("**✨ Outreach Pitch**")
+            pitch_val = st.text_area("Pitch message", value=lead["pitch"], height=110, key=f"d_pi_{lead['id']}", label_visibility="collapsed")
+            if pitch_val != lead["pitch"]:
+                update_lead_field(lead["id"], "pitch", pitch_val)
+
+            a1, a2, a3, a4 = st.columns([1.2, 1.2, 1.2, 0.8])
+            if a1.button("🤖 Gemini Pitch", key=f"gen_{lead['id']}", use_container_width=True):
+                np = generate_ai_pitch(st.session_state.gemini_key_val, lead["name"], lead["city"], lead["category"], lead["gap"])
+                update_lead_field(lead["id"], "pitch", np)
+                st.rerun()
+
+            if a2.button("✅ Sent (+1 WA)", key=f"sent_{lead['id']}", use_container_width=True):
+                update_lead_field(lead["id"], "status", "Pitch Sent")
+                set_wa_today(wa_sent_today + 1)
+                st.rerun()
+
+            if is_whatsapp_mobile(lead["phone"]):
+                wa_url = f"https://wa.me/{lead['phone']}?text={quote(pitch_val)}"
+                a3.link_button("💬 WhatsApp ↗", wa_url, use_container_width=True)
+            else:
+                a3.button("No WA", disabled=True, use_container_width=True)
+
+            if a4.button("🗑️", key=f"del_{lead['id']}", help="Delete lead", use_container_width=True):
+                delete_lead(lead["id"])
+                st.session_state.selected_lead_id = None
+                st.rerun()
+
+# ================= TAB 2: SCRAPER & MANUAL ADD =================
+with tab_scraper:
+    st.markdown('<div class="pane-card">', unsafe_allow_html=True)
+    st.subheader("🔑 API Keys & Quota Controls")
+    k1, k2, k3, k4 = st.columns([2.2, 2.2, 1, 1])
     st.session_state.serper_key_val = k1.text_input("Serper.dev API Key", value=st.session_state.serper_key_val, type="password")
     st.session_state.gemini_key_val = k2.text_input("Gemini API Key (Optional)", value=st.session_state.gemini_key_val, type="password")
     with k3:
         st.write("")
-        if st.button("➕ 1 WA Sent", use_container_width=True):
+        if st.button("➕ 1 WA", use_container_width=True):
             set_wa_today(wa_sent_today + 1)
             st.rerun()
     with k4:
@@ -587,338 +674,125 @@ with st.expander("🔑 API Keys, Keyword & 25/Day WhatsApp Counter", expanded=no
             set_wa_today(0)
             st.rerun()
 
-    t1, t2 = st.columns([3, 1.3])
-    custom_keyword = t1.text_input(
-        "Custom Scrape Keyword (optional — blank rakhein to Category ka default keyword use hoga)",
-        placeholder="e.g. restaurants, bakery cafe, private clinics, pharmacy medical store",
-    )
-    auto_enrich = t2.checkbox("Deep lookup (Phone + Site)", value=True)
+    st.divider()
+    st.subheader("🚀 Run Google Maps Scraper")
+    s1, s2, s3, s4 = st.columns([1.4, 1.5, 2.2, 1.2])
+    sc_city = s1.selectbox("City", SINDH_CITIES, index=0)
+    sc_cat = s2.selectbox("Category", CATEGORIES, index=0)
+    sc_kw = s3.text_input("Search Keyword", value=CATEGORY_CONFIG[sc_cat]["keyword"])
+    sc_enrich = s4.checkbox("Deep lookup", value=True)
 
-# ---------------- SINGLE SOURCE FILTER & SCRAPE CONTROLS ----------------
-f1, f2, f3, f4, f5 = st.columns([1.5, 1.3, 1.3, 1.2, 1.2])
-with f1:
-    cat_filter = st.selectbox("Category", ["All Categories"] + CATEGORIES)
-with f2:
-    city_filter = st.selectbox("Sindh City", ["All 20 Cities"] + SINDH_CITIES)
-with f3:
-    gap_filter = st.selectbox("Website Filter", ["All Leads", "🔥 No Website Only", "🌐 Has Website Only"])
-with f4:
-    status_filter = st.selectbox("Status Filter", ["All"] + STATUS_OPTIONS)
-with f5:
-    due_filter = st.selectbox("Follow-Up Filter", ["All Dates", "📅 Due Today", "⏰ Overdue / Today"])
-
-s1, s2, a1, a2, a3 = st.columns([2.6, 1.2, 1.7, 1.2, 1.1])
-with s1:
-    search_q = st.text_input("Search Business, City, Phone, Domain or Note", value="", placeholder="Clear to see all leads...")
-with s2:
-    st.write("")
-    only_valid_phone = st.checkbox("Has Phone Only", value=False)
-with a1:
-    st.write("")
-    run_scrape = st.button("🚀 Run Scraper / Add Leads", use_container_width=True)
-with a2:
-    st.write("")
-    show_manual = st.toggle("➕ Add Manual", value=False)
-with a3:
-    st.write("")
-    export_df = pd.DataFrame(all_leads)
-    st.download_button(
-        "📥 CSV",
-        data=export_df.to_csv(index=False).encode("utf-8-sig") if not export_df.empty else b"",
-        file_name=f"nexora_leads_{date.today()}.csv",
-        mime="text/csv",
-        use_container_width=True,
-    )
-
-target_category = cat_filter if cat_filter != "All Categories" else "Restaurant"
-target_city = city_filter if city_filter != "All 20 Cities" else "Nawabshah"
-scrape_keyword = custom_keyword.strip() or CATEGORY_CONFIG[target_category]["keyword"]
-
-# ---------------- RUN SERPER SCRAPER ----------------
-if run_scrape:
-    if not st.session_state.serper_key_val.strip():
-        st.warning("Upar **API Keys** section mein apni **Serper.dev API Key** daalein.")
-    else:
-        q_str = f"{scrape_keyword} in {target_city}, Sindh, Pakistan"
-        with st.spinner(f"{target_city} mein '{target_category}' ({scrape_keyword}) scan ho raha hai..."):
-            places, err = fetch_serper_places(st.session_state.serper_key_val, q_str)
-
-        if err:
-            st.error(err)
-        elif not places:
-            st.info("Koi naye results nahi mile. Keyword, city ya category change karke try karein.")
+    if st.button("🚀 Scrape & Save to SQLite", use_container_width=False):
+        if not st.session_state.serper_key_val.strip():
+            st.warning("Pehle Serper.dev API Key daalein.")
         else:
-            existing_names = {x["name"].strip().lower() for x in all_leads}
-            added = 0
-            for p in places:
-                title = (p.get("title") or "").strip()
-                if not title or title.lower() in existing_names:
-                    continue
+            with st.spinner(f"{sc_city} mein '{sc_cat}' scan ho raha hai..."):
+                places, err = fetch_serper_places(st.session_state.serper_key_val, f"{sc_kw.strip()} in {sc_city}, Sindh, Pakistan")
+            if err:
+                st.error(err)
+            elif not places:
+                st.info("Koi naye results nahi mile.")
+            else:
+                existing = {x["name"].strip().lower() for x in all_leads}
+                added = 0
+                for p in places:
+                    title = (p.get("title") or "").strip()
+                    if not title or title.lower() in existing:
+                        continue
+                    phone = clean_pk_phone(p.get("phoneNumber") or p.get("phone") or "")
+                    if phone == "Not Listed":
+                        phone = find_phone_in_text(f"{p.get('address', '')} {p.get('snippet', '')}")
+                    dom = extract_clean_domain(p.get("website", ""))
+                    if dom and not domain_matches_brand(dom, title):
+                        dom = ""
+                    if sc_enrich and (phone == "Not Listed" or not is_whatsapp_mobile(phone) or not dom):
+                        ep, ed = enrich_business_info(st.session_state.serper_key_val, title, sc_city)
+                        if is_whatsapp_mobile(ep) or (phone == "Not Listed" and ep != "Not Listed"):
+                            phone = ep
+                        if not dom and ed:
+                            dom = ed
+                    has_site = bool(dom)
+                    insert_lead({
+                        "name": title,
+                        "city": sc_city,
+                        "category": sc_cat,
+                        "phone": phone,
+                        "domain": dom,
+                        "gap": "🌐 Has Website" if has_site else "🔥 No Website",
+                        "status": "New",
+                        "note": "Maps + Search verified" if sc_enrich else "Maps listing",
+                        "pitch": fallback_pitch(title, sc_city, sc_cat, has_site),
+                        "rating": float(p["rating"]) if p.get("rating") is not None else None,
+                        "reviews": int(p["ratingCount"]) if p.get("ratingCount") is not None else None,
+                        "maps_url": build_maps_url(title, sc_city, p),
+                        "follow_up": "",
+                    })
+                    existing.add(title.lower())
+                    added += 1
+                sync_branch_domains_db()
+                st.success(f"{added} nayi leads save ho gayi hain!")
+                st.rerun()
 
-                raw_phone = p.get("phoneNumber") or p.get("phone") or ""
-                phone = clean_pk_phone(raw_phone)
-                if phone == "Not Listed":
-                    phone = find_phone_in_text(f"{p.get('address', '')} {p.get('snippet', '')}")
-
-                clean_domain = extract_clean_domain(p.get("website", ""))
-                if clean_domain and not domain_matches_brand(clean_domain, title):
-                    clean_domain = ""
-
-                if auto_enrich and (phone == "Not Listed" or not is_whatsapp_mobile(phone) or not clean_domain):
-                    extra_phone, extra_domain = enrich_business_info(st.session_state.serper_key_val, title, target_city)
-                    if is_whatsapp_mobile(extra_phone) or (phone == "Not Listed" and extra_phone != "Not Listed"):
-                        phone = extra_phone
-                    if not clean_domain and extra_domain:
-                        clean_domain = extra_domain
-
-                has_site = bool(clean_domain)
-                gap_label = "🌐 Has Website" if has_site else "🔥 No Website"
-                rating = p.get("rating")
-                reviews = p.get("ratingCount") or p.get("reviews")
-                maps_url = build_maps_url(title, target_city, p)
-
-                insert_lead({
-                    "name": title,
-                    "city": target_city,
-                    "category": target_category,
-                    "phone": phone,
-                    "domain": clean_domain,
-                    "gap": gap_label,
-                    "status": "New",
-                    "note": "Maps + Search verified" if auto_enrich else "Maps listing",
-                    "pitch": fallback_pitch(title, target_city, target_category, has_site),
-                    "rating": float(rating) if rating is not None else None,
-                    "reviews": int(reviews) if reviews is not None else None,
-                    "maps_url": maps_url,
-                    "follow_up": "",
-                })
-                existing_names.add(title.lower())
-                added += 1
-
+    st.divider()
+    st.subheader("➕ Add Manual Lead")
+    with st.form("manual_form", clear_on_submit=True):
+        m1, m2, m3, m4, m5 = st.columns([2, 1.2, 1.3, 1.3, 1.2])
+        mn = m1.text_input("Business Name")
+        mc = m2.selectbox("City", SINDH_CITIES, key="m_city")
+        mcat = m3.selectbox("Category", CATEGORIES, key="m_cat")
+        mp = m4.text_input("Phone", placeholder="03013815237")
+        md = m5.text_input("Domain (optional)", placeholder="example.pk")
+        if st.form_submit_button("Save Manual Lead") and mn.strip():
+            cd = extract_clean_domain(md)
+            insert_lead({
+                "name": mn.strip(),
+                "city": mc,
+                "category": mcat,
+                "phone": clean_pk_phone(mp),
+                "domain": cd,
+                "gap": "🌐 Has Website" if cd else "🔥 No Website",
+                "status": "New",
+                "note": "Manual entry",
+                "pitch": fallback_pitch(mn.strip(), mc, mcat, bool(cd)),
+                "maps_url": build_maps_url(mn.strip(), mc),
+                "follow_up": "",
+            })
             sync_branch_domains_db()
-            st.success(f"{added} nayi {target_category} leads ({target_city}) SQLite DB mein save ho gayi hain!")
             st.rerun()
 
-# ---------------- MANUAL LEAD FORM ----------------
-if show_manual:
-    with st.form("manual_lead_form", clear_on_submit=True):
-        st.markdown("**➕ Nayi Manual Lead Add Karein**")
-        mc1, mc2, mc3, mc4, mc5 = st.columns([2, 1.2, 1.3, 1.3, 1.2])
-        m_name = mc1.text_input("Business Name", placeholder="e.g. Black & Brown Bakery")
-        m_city = mc2.selectbox("City", SINDH_CITIES, index=SINDH_CITIES.index(target_city))
-        m_cat = mc3.selectbox("Category", CATEGORIES, index=CATEGORIES.index(target_category))
-        m_phone = mc4.text_input("Phone (03... or landline)", placeholder="03122666212")
-        m_dom = mc5.text_input("Website (Optional)", placeholder="e.g. piatto.com.pk")
-        m_note = st.text_input("Follow-up Note", placeholder="e.g. Owner se sham 5 baje baat karni hai")
-        if st.form_submit_button("Save Lead"):
-            if m_name.strip():
-                clean_p = clean_pk_phone(m_phone)
-                clean_d = extract_clean_domain(m_dom)
-                has_site_m = bool(clean_d)
-                gap_m = "🌐 Has Website" if has_site_m else "🔥 No Website"
-                insert_lead({
-                    "name": m_name.strip(),
-                    "city": m_city,
-                    "category": m_cat,
-                    "phone": clean_p,
-                    "domain": clean_d,
-                    "gap": gap_m,
-                    "status": "New",
-                    "note": m_note.strip(),
-                    "pitch": fallback_pitch(m_name.strip(), m_city, m_cat, has_site_m),
-                    "maps_url": build_maps_url(m_name.strip(), m_city),
-                    "follow_up": "",
-                })
-                sync_branch_domains_db()
-                st.rerun()
+    c_exp, c_clr = st.columns([1, 1])
+    df_exp = pd.DataFrame(all_leads)
+    c_exp.download_button(
+        "📥 Export CSV",
+        data=df_exp.to_csv(index=False).encode("utf-8-sig") if not df_exp.empty else b"",
+        file_name=f"nexora_leads_{today_str}.csv",
+        mime="text/csv",
+    )
+    if c_clr.button("🗑️ Reset SQLite Database"):
+        clear_all_leads()
+        st.session_state.selected_lead_id = None
+        st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
 
-# ---------------- FILTER LEADS ----------------
-filtered_leads = []
-q = search_q.strip().lower()
-for lead in all_leads:
-    if cat_filter != "All Categories" and lead["category"] != cat_filter:
-        continue
-    if city_filter != "All 20 Cities" and lead["city"] != city_filter:
-        continue
-    if gap_filter == "🔥 No Website Only" and "No Website" not in lead["gap"]:
-        continue
-    if gap_filter == "🌐 Has Website Only" and "Has Website" not in lead["gap"]:
-        continue
-    if status_filter != "All" and lead["status"] != status_filter:
-        continue
-    if only_valid_phone and lead["phone"] == "Not Listed":
-        continue
-    if due_filter == "📅 Due Today" and lead.get("follow_up") != today_str:
-        continue
-    if due_filter == "⏰ Overdue / Today":
-        fd = parse_date_safe(lead.get("follow_up", ""))
-        if not fd or fd > date.today():
-            continue
-    if q:
-        blob = f"{lead['name']} {lead['city']} {lead['category']} {lead['phone']} {lead.get('domain', '')} {lead['note']}".lower()
-        if q not in blob:
-            continue
-    filtered_leads.append(lead)
-
-# ---------------- ACTIVE OFFER STRIP ----------------
-active_cfg = CATEGORY_CONFIG[target_category]
-st.markdown(f"""
-<div class="offer-strip">
-    <div><strong>Active Pitch Focus ({active_cfg['offer']}):</strong> {active_cfg['desc']}</div>
-    <div><span class="badge-cat">Showing {len(filtered_leads)} of {len(all_leads)} leads</span></div>
-</div>
-""", unsafe_allow_html=True)
-
-# ---------------- AI PITCH EDITOR PANEL ----------------
-if st.session_state.active_pitch_id is not None:
-    target = next((x for x in all_leads if x["id"] == st.session_state.active_pitch_id), None)
-    if target:
-        with st.container(border=True):
-            p_top1, p_top2 = st.columns([4, 1])
-            p_top1.markdown(f"### ✨ AI Pitch Generator — {target['name']} ({target['category']} • {target['city']})")
-            if p_top2.button("✖ Close Pitch", use_container_width=True):
-                st.session_state.active_pitch_id = None
-                st.rerun()
-
-            b_gen, b_mark, b_wa = st.columns([1.3, 1.3, 1.4])
-            if b_gen.button("🔄 Regenerate with Gemini AI", use_container_width=True):
-                new_p = generate_ai_pitch(st.session_state.gemini_key_val, target["name"], target["city"], target["category"], target["gap"])
-                update_lead_field(target["id"], "pitch", new_p)
-                st.rerun()
-
-            if b_mark.button("✅ Mark Pitch Sent (+1 WA)", use_container_width=True):
-                update_lead_field(target["id"], "status", "Pitch Sent")
-                set_wa_today(wa_sent_today + 1)
-                st.rerun()
-
-            edited_pitch = st.text_area("Edit Roman Urdu / English Pitch:", value=target["pitch"], height=95)
-            if edited_pitch != target["pitch"]:
-                update_lead_field(target["id"], "pitch", edited_pitch)
-
-            if is_whatsapp_mobile(target["phone"]):
-                wa_direct = f"https://wa.me/{target['phone']}?text={quote(edited_pitch)}"
-                b_wa.link_button("💬 Send on WhatsApp ↗", wa_direct, use_container_width=True)
-
-# ---------------- MANUAL WEBSITE OVERRIDE PANEL ----------------
-if st.session_state.edit_domain_id is not None:
-    target_d = next((x for x in all_leads if x["id"] == st.session_state.edit_domain_id), None)
-    if target_d:
-        with st.container(border=True):
-            d_top1, d_top2 = st.columns([4, 1])
-            d_top1.markdown(f"### ✏️ Edit Website — {target_d['name']}")
-            if d_top2.button("✖ Close", use_container_width=True):
-                st.session_state.edit_domain_id = None
-                st.rerun()
-            ec1, ec2, ec3 = st.columns([2.2, 1.3, 1])
-            new_dom_in = ec1.text_input("Website Domain (leave blank for No Website)", value=target_d.get("domain", ""))
-            new_phone_in = ec2.text_input("Phone (923...)", value=target_d.get("phone", ""))
-            if ec3.button("💾 Save", use_container_width=True):
-                cleaned_dom = extract_clean_domain(new_dom_in)
-                cleaned_ph = clean_pk_phone(new_phone_in)
-                new_gap = "🌐 Has Website" if cleaned_dom else "🔥 No Website"
-                update_lead_field(target_d["id"], "domain", cleaned_dom)
-                update_lead_field(target_d["id"], "gap", new_gap)
-                update_lead_field(target_d["id"], "phone", cleaned_ph)
-                st.session_state.edit_domain_id = None
-                st.rerun()
-
-# ---------------- CRM TABLE HEADER ----------------
-st.markdown("""
-<div class="table-head">
-    <div style="display:grid; grid-template-columns: 2.2fr 0.9fr 1.15fr 1.45fr 1.2fr 1.2fr 1.9fr; gap:8px;">
-        <div>Business Name, Rating &amp; Maps</div>
-        <div>Category</div>
-        <div>Phone</div>
-        <div>Website Status</div>
-        <div>Status</div>
-        <div>Follow-Up &amp; Note</div>
-        <div>Outreach Actions</div>
-    </div>
-</div>
-""", unsafe_allow_html=True)
-
-# ---------------- CRM ROWS ----------------
-if not filtered_leads:
-    st.info("Is filter ke mutabiq koi lead nahi mili. Filters reset karein ya nayi leads scrape karein.")
-else:
-    for lead in filtered_leads:
-        with st.container(border=True):
-            c1, c2, c3, c4, c5, c6, c7 = st.columns([2.2, 0.9, 1.15, 1.45, 1.2, 1.2, 1.9])
-            with c1:
-                st.markdown(f"**{lead['name']}**")
-                rating_txt = f"⭐ {lead['rating']:.1f} ({lead['reviews']})" if lead.get("rating") and lead.get("reviews") else (f"⭐ {lead['rating']:.1f}" if lead.get("rating") else "No rating")
-                maps_href = lead.get("maps_url") or build_maps_url(lead["name"], lead["city"])
-                st.markdown(f"<span style='font-size:0.78rem; color:#5C3A5A;'>📍 {lead['city']} • {rating_txt} • <a href='{maps_href}' target='_blank'>Maps ↗</a></span>", unsafe_allow_html=True)
-            with c2:
-                st.markdown(f"<span class='badge-cat'>{lead['category']}</span>", unsafe_allow_html=True)
-            with c3:
-                if is_whatsapp_mobile(lead["phone"]):
-                    st.markdown(f"<span class='badge-phone'>{lead['phone']}</span>", unsafe_allow_html=True)
-                elif lead["phone"] != "Not Listed":
-                    st.markdown(f"<span class='badge-landline'>☎️ {lead['phone']}</span>", unsafe_allow_html=True)
-                else:
-                    st.caption("Not Listed")
-            with c4:
-                has_w = "Has Website" in lead["gap"]
-                badge_cls = "badge-web" if has_w else "badge-hot"
-                st.markdown(f"<span class='{badge_cls}'>{lead['gap']}</span>", unsafe_allow_html=True)
-                if has_w and lead.get("domain"):
-                    st.caption(lead["domain"])
-            with c5:
-                new_status = st.selectbox(
-                    "Status",
-                    STATUS_OPTIONS,
-                    index=STATUS_OPTIONS.index(lead["status"]) if lead["status"] in STATUS_OPTIONS else 0,
-                    key=f"st_{lead['id']}",
-                    label_visibility="collapsed",
-                )
-                if new_status != lead["status"]:
-                    update_lead_field(lead["id"], "status", new_status)
-                    st.rerun()
-            with c6:
-                cur_dt = parse_date_safe(lead.get("follow_up", ""))
-                new_dt = st.date_input("Follow-up", value=cur_dt, key=f"dt_{lead['id']}", label_visibility="collapsed")
-                new_dt_str = str(new_dt) if new_dt else ""
-                if new_dt_str != (lead.get("follow_up") or ""):
-                    update_lead_field(lead["id"], "follow_up", new_dt_str)
-                new_note = st.text_input("Note", value=lead["note"], key=f"nt_{lead['id']}", label_visibility="collapsed", placeholder="Add note...")
-                if new_note != lead["note"]:
-                    update_lead_field(lead["id"], "note", new_note)
-            with c7:
-                act1, act2, act3, act4 = st.columns([1, 1, 0.55, 0.55])
-                if act1.button("✨", key=f"ai_{lead['id']}", help="AI Pitch", use_container_width=True):
-                    st.session_state.active_pitch_id = lead["id"]
-                    st.rerun()
-                if is_whatsapp_mobile(lead["phone"]):
-                    wa_link = f"https://wa.me/{lead['phone']}?text={quote(lead['pitch'])}"
-                    act2.link_button("💬", wa_link, help="Open WhatsApp", use_container_width=True)
-                else:
-                    act2.caption("—")
-                if act3.button("✏️", key=f"ed_{lead['id']}", help="Edit website/phone", use_container_width=True):
-                    st.session_state.edit_domain_id = lead["id"]
-                    st.rerun()
-                if act4.button("🔄", key=f"rf_{lead['id']}", help="Re-check Google", use_container_width=True):
-                    if st.session_state.serper_key_val.strip():
-                        ep, ed = enrich_business_info(st.session_state.serper_key_val, lead["name"], lead["city"])
-                        if ep != "Not Listed":
-                            update_lead_field(lead["id"], "phone", ep)
-                        if ed:
-                            update_lead_field(lead["id"], "domain", ed)
-                            update_lead_field(lead["id"], "gap", "🌐 Has Website")
-                        else:
-                            update_lead_field(lead["id"], "domain", "")
-                            update_lead_field(lead["id"], "gap", "🔥 No Website")
-                        sync_branch_domains_db()
-                        st.rerun()
-
-# ---------------- CLEAR DB UTILITY ----------------
-st.write("")
-if st.button("🗑️ Clear All Leads (Reset SQLite DB)"):
-    clear_all_leads()
-    st.rerun()
+# ================= TAB 3: PIPELINE (KANBAN) =================
+with tab_pipeline:
+    cols = st.columns(len(STATUS_OPTIONS))
+    for idx, st_name in enumerate(STATUS_OPTIONS):
+        with cols[idx]:
+            group = [x for x in all_leads if x["status"] == st_name]
+            st.markdown(f'<div class="kanban-col"><strong>{st_name} ({len(group)})</strong><br><br>', unsafe_allow_html=True)
+            for item in group[:15]:
+                st.markdown(f"""
+                <div class="kanban-card">
+                    <strong>{item['name']}</strong><br>
+                    <span style="font-size:0.76rem; color:#5C3A5A;">📍 {item['city']} • {item['category']}</span><br>
+                    <span style="font-size:0.75rem;">📞 {item['phone']}</span>
+                </div>
+                """, unsafe_allow_html=True)
+            st.markdown('</div>', unsafe_allow_html=True)
 
 st.markdown("""
 <div class="nexora-footer">
-    <strong>Nexora Suite</strong> • 20 Sindh Cities B2B Lead Generation &amp; SQLite CRM • Safe Limit: 25 Messages/Day
+    <strong>Nexora Suite</strong> • Split-View B2B Outreach CRM • Safe WhatsApp Limit: 25/Day
 </div>
 """, unsafe_allow_html=True)
